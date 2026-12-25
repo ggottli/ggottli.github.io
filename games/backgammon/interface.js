@@ -21,6 +21,7 @@ function applyTheme() {
   faces = [board.sprite(board.colorOf(0), 24), board.sprite(board.colorOf(1), 24)];
 }
 function show(id) {
+  $('#odds').classList.remove('pending');
   $('#game').classList.remove('training');
   $$('.screen').forEach((x) => x.classList.toggle('on', x.id === id));
   if (id !== 'game') mode = id;
@@ -148,6 +149,7 @@ function oddsBar(p, names) {
 }
 function paintOdds() {
   if (mode !== 'play') return;
+  $('#odds').classList.toggle('pending', S.odds && !L?.odds);
   $('#odds').innerHTML = S.odds && L && L.odds ? oddsBar(L.odds[0], M.names) : '';
 }
 function paintLog() {
@@ -600,7 +602,7 @@ function settings(from) {
     ],
   )}</div>
   ${tg('numbers', 'Point numbers')}${tg('pips', 'Pip counts')}${tg('odds', 'Win chances', 'Live bar under the board')}${tg('marks', 'Mark movable pieces')}
-  <h2>Play</h2><div class="set col">Moving a piece<small>Quick moves at once with the first die. Tap the dice to swap their order. Dragging always works.</small>${seg(
+  <h2>Play</h2><div class="set col">Moving a piece<small>Tap a checker to see its moves. Tap a ring to land, another checker to switch, or the same checker to cancel. Quick tap uses the first die immediately. Tap the dice to swap them. You can always drag.</small>${seg(
     'moveStyle',
     [
       ['pick', 'Pick, then place'],

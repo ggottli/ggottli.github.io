@@ -170,6 +170,7 @@ async function copy(t, ok) {
 }
 function onAct(a) {
   if (a === 'exitLink') return home();
+  if (a === 'cancelPick' && U && !U.busy && !board.drag) return unselect();
   if (a === 'undo') return undo();
   if (a === 'done') return commitPlay();
   if (a === 'hint') return hint();
@@ -271,6 +272,7 @@ document.addEventListener('keydown', (e) => {
   if (e.defaultPrevented || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
   if (e.key === 'Escape' && $('#shade').classList.contains('on') && !sheet.lock) return closeSheet();
   if ($('#shade').classList.contains('on') || !$('#game').classList.contains('on')) return;
+  if (e.key === 'Escape' && U && board.sel && !board.drag && !U.busy) return unselect();
   const has = (id) => curActs.some((a) => a.id === id && !a.off && !a.hide);
   const go = (id) => {
     if (has(id)) {

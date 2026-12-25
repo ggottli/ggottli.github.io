@@ -2,6 +2,7 @@
 async function hint() {
   const u = U;
   if (!u || u.busy || !u.legal.length) return;
+  if (board.sel) unselect();
   const b = enc(u.p, L.pos),
     rest = u.rest;
   say('Thinking it over');
@@ -12,7 +13,7 @@ async function hint() {
     depth: S.depth,
     remaining: u.stack.length ? rest : null,
   });
-  if (U !== u || u.busy || u.rest !== rest) return;
+  if (U !== u || u.busy || board.sel || u.rest !== rest) return;
   say('');
   showHint(r, 0, b, u.p);
 }

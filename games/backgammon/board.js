@@ -129,8 +129,11 @@ function createBoard(canvas) {
       ph = (vert ? G.W : G.H) * u;
     B.w = pw;
     B.h = ph;
-    canvas.width = Math.round(pw * dpr);
-    canvas.height = Math.round(ph * dpr);
+    const width = Math.round(pw * dpr),
+      height = Math.round(ph * dpr);
+    const resized = canvas.width !== width || canvas.height !== height;
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
     canvas.style.width = pw + 'px';
     canvas.style.height = ph + 'px';
     G.y0 = G.rail;
@@ -140,7 +143,9 @@ function createBoard(canvas) {
     G.len = G.half * 0.84;
     still = null;
     sprites = null;
-    B.dirty();
+    // Changing the backing size erases the canvas. Repaint in this frame.
+    if (resized && B.pos && canvas.id === 'board') draw(performance.now());
+    else B.dirty();
   };
   B.setTheme = (t) => {
     B.theme = t;
@@ -184,6 +189,15 @@ function createBoard(canvas) {
     const y = low ? G.y1 - 0.52 - i * gap : G.y0 + 0.52 + i * gap;
     return [colX(n), y];
   }
+
+  // Reserve a slot for the destination ring on crowded points. Drawing and
+  // hit testing must agree even when a stack compresses or the board rotates.
+  const stackSize = (pl, p) =>
+    B.pos[pl][p] + Number(p > 0 && pl === B.selPl && B.dests.some((d) => d.to === p));
+  B.landing = (pl, p) => {
+    const n = B.pos[pl][p];
+    return T(...(p === 0 ? spot(pl, 0, G.tray ? 6 : 7, 15) : spot(pl, p, n, n + 1)));
+  };
 
   // --- static layer
   function rr(g, x, y, w, h, r) {
@@ -840,7 +854,7 @@ function createBoard(canvas) {
         let n = a[p];
         if (!n) continue;
         const hide = B.hide.filter((h) => h.pl === pl && h.p === p).length,
-          tot = n;
+          tot = stackSize(pl, p);
         for (let i = 0; i < n - hide; i++) {
           const [lx, ly] = spot(pl, p, i, tot),
             [x, y] = T(lx, ly);
@@ -873,7 +887,7 @@ function createBoard(canvas) {
       }
     }
     for (const l of B.last) {
-      const [lx, ly] = spot(l.pl, l.p, Math.max(0, B.pos[l.pl][l.p] - 1), B.pos[l.pl][l.p]),
+      const [lx, ly] = spot(l.pl, l.p, Math.max(0, B.pos[l.pl][l.p] - 1), stackSize(l.pl, l.p)),
         [x, y] = T(lx, ly);
       if (l.p > 0 && B.pos[l.pl][l.p]) {
         ctx.fillStyle = hi;
@@ -885,12 +899,7 @@ function createBoard(canvas) {
       }
     }
     for (const d of B.dests) {
-      const k = B.pos[B.selPl][d.to],
-        [lx, ly] =
-          d.to === 0
-            ? [spot(B.selPl, 0, G.tray ? 6 : 7, 15)[0], spot(B.selPl, 0, G.tray ? 6 : 7, 15)[1]]
-            : spot(B.selPl, d.to, Math.min(k, 14), k + 1),
-        [x, y] = T(lx, ly);
+      const [x, y] = B.landing(B.selPl, d.to);
       ctx.strokeStyle = hi;
       ctx.lineWidth = 2;
       ctx.setLineDash([4, 4]);
@@ -904,7 +913,13 @@ function createBoard(canvas) {
         ctx.globalAlpha = 0.3;
         ctx.fill();
         ctx.globalAlpha = 1;
-      } else ctx.arc(x, y, u * 0.45, 0, 7);
+      } else {
+        ctx.arc(x, y, u * 0.43, 0, 7);
+        ctx.fillStyle = hi;
+        ctx.globalAlpha = 0.26;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
       ctx.stroke();
       ctx.setLineDash([]);
     }
@@ -1097,7 +1112,22 @@ function createBoard(canvas) {
     const n = low ? 12 - s : 13 + s;
     return { zone: 'point', n, low, mid: Math.abs(y - G.mid) < 0.75 };
   };
-  B.xy = (pl, p) => T(...spot(pl, p, Math.max(0, B.pos[pl][p] - 1), Math.max(1, B.pos[pl][p])));
+  // Distinguish tapping a movable stack from tapping its landing ring.
+  B.onStack = (px, py, pl, p) => {
+    const count = B.pos[pl][p];
+    if (!count) return false;
+    const [x, y] = T(...spot(pl, p, count - 1, stackSize(pl, p)));
+    const [a, b] = T(...spot(pl, p, 0, count));
+    const dx = px - Math.max(Math.min(x, a), Math.min(px, Math.max(x, a)));
+    const dy = py - Math.max(Math.min(y, b), Math.min(py, Math.max(y, b)));
+    return Math.hypot(dx, dy) <= B.u * 0.49;
+  };
+  B.onDice = (px, py) =>
+    B.dice.some((d, i) => {
+      const [x, y] = T(...dicePlace(i, B.dice.length, d.pl));
+      return Math.max(Math.abs(px - x), Math.abs(py - y)) < 0.72 * B.u;
+    });
+  B.xy = (pl, p) => T(...spot(pl, p, Math.max(0, B.pos[pl][p] - 1), Math.max(1, stackSize(pl, p))));
   B.G = () => G;
   return B;
 }

@@ -327,6 +327,13 @@ p {
   min-height: 22px;
   font-weight: 600;
 }
+/* Empty controls during a roll must not resize the playing surface. */
+#game:not(.paneled) .acts:empty {
+  min-height: 52px;
+}
+#game:not(.paneled) #odds.pending {
+  height: 30px;
+}
 .acts {
   display: flex;
   gap: 8px;
@@ -1148,6 +1155,7 @@ input.t {
   .ph > div {
     flex: 1 0 100%;
   }
+  #game:not(.paneled) .acts:empty,
   .acts .btn {
     min-height: 46px;
     font-size: 15px;

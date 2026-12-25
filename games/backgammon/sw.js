@@ -1,5 +1,5 @@
 // Updated by tools/cache.mjs whenever an app file changes.
-const version = 'backgammon-05b8e0eb058e5220';
+const version = 'backgammon-b6b40749d4bd3114';
 const files = ["./","index.html","icon-512.png","manifest.webmanifest","icon-180.png","icon-192.png","styles.css","assets.js","engine.js","themes.js","brain.js","coach.js","board.js","game.js","interface.js","review.js","practice.js","stats.js","extras.js","backup.js","events.js"];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(version).then(cache =>

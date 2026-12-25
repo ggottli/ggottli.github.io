@@ -821,11 +821,16 @@ function refreshPlay() {
   if (done && !S.confirm && mode !== 'lesson' && mode !== 'postal') {
     return commitPlay();
   }
+  playControls();
+}
+function playControls() {
+  const done = !U.legal.length;
   acts([
-    { id: 'undo', label: 'Undo', off: !U.stack.length },
+    board.sel ? { id: 'cancelPick', label: 'Cancel' } : { id: 'undo', label: 'Undo', off: !U.stack.length },
     { id: 'hint', label: 'Hint', hide: mode === 'drill' || mode === 'lesson', off: done },
     { id: 'done', label: 'Done', pri: 1, off: !done },
   ]);
+  if (board.sel && mode !== 'lesson') return say('Ring to move · Checker to switch');
   say(
     mode === 'lesson'
       ? guidePrompt()
@@ -881,6 +886,13 @@ function select(from) {
 function unselect() {
   board.sel = null;
   board.dests = [];
+  board.arrows = [];
+  if (U && !U.busy) {
+    U.cursor = null;
+    U.ch = null;
+    if (mode === 'lesson') guideStep();
+    playControls();
+  }
   board.dirty();
 }
 async function doSteps(path, xy) {
@@ -937,91 +949,116 @@ const xyOf = (e) => {
   const r = cv.getBoundingClientRect();
   return [e.clientX - r.left, e.clientY - r.top];
 };
+function movable(n) {
+  return n > 0 && U.legal.some((s) => s.from === n);
+}
 cv.addEventListener('pointerdown', (e) => {
+  if (!e.isPrimary || e.button !== 0 || down || U?.busy) return;
   audio();
-  if (!U || U.busy) return;
   const [x, y] = xyOf(e),
-    z = board.at(x, y),
-    n = own(z);
-  down = { x, y, n, z, had: board.sel && board.sel.p, touch: e.pointerType === 'touch' };
-  if (n > 0 && U.legal.some((s) => s.from === n) && !(board.sel && board.dests.some((d) => d.to === n))) {
-    down.src = n;
-    cv.setPointerCapture(e.pointerId);
-  }
+    n = own(board.at(x, y));
+  down = {
+    id: e.pointerId,
+    x,
+    y,
+    turn: U,
+    token,
+    touch: e.pointerType === 'touch',
+    src: U && movable(n) ? n : null,
+  };
+  cv.setPointerCapture(e.pointerId);
 });
 cv.addEventListener('pointermove', (e) => {
-  if (!down || !down.src || !U) return;
+  if (down?.id !== e.pointerId || !down.src || down.token !== token || U !== down.turn || U.busy) return;
   const [x, y] = xyOf(e);
-  if (!board.drag && Math.hypot(x - down.x, y - down.y) < 7) return;
   if (!board.drag) {
-    if (!select(down.src)) {
-      down = null;
-      return;
-    }
+    if (Math.hypot(x - down.x, y - down.y) < (down.touch ? 11 : 6)) return;
+    if (!select(down.src)) return;
     board.hide = [{ pl: U.p, p: down.src }];
   }
   board.drag = { pl: U.p, x, y, touch: down.touch };
   board.dirty();
 });
-cv.addEventListener('pointercancel', () => {
-  board.drag = null;
-  board.hide = [];
-  down = null;
-  unselect();
-});
-cv.addEventListener('pointerup', (e) => {
-  const [x, y] = xyOf(e),
-    z = board.at(x, y),
-    dn = down;
+function cancelPointer(e) {
+  if (down?.id !== e.pointerId) return;
   down = null;
   if (board.drag) {
-    const lift = board.drag.touch ? board.u * 0.7 : 0,
-      z2 = board.at(x, y - lift),
-      n = own(z2),
-      n1 = own(z);
     board.drag = null;
     board.hide = [];
-    const path = U && U.ch && (U.ch.get(n) || U.ch.get(n1));
-    if (path) doSteps(path, [x, y - lift]);
-    else {
-      unselect();
+    unselect();
+  }
+}
+cv.addEventListener('pointercancel', cancelPointer);
+cv.addEventListener('lostpointercapture', cancelPointer);
+cv.addEventListener('pointerup', (e) => {
+  if (down?.id !== e.pointerId) return;
+  const dn = down;
+  down = null;
+  if (dn.token !== token || U !== dn.turn || U?.busy) return;
+  const [x, y] = xyOf(e);
+  if (board.drag) {
+    const lift = board.drag.touch ? board.u * 0.7 : 0;
+    board.drag = null;
+    board.hide = [];
+    const path = U.ch.get(own(board.at(x, y - lift))) || U.ch.get(own(board.at(x, y)));
+    return path ? doSteps(path, [x, y - lift]) : unselect();
+  }
+  // A tap belongs to the point where contact started, even if a finger drifts.
+  if (Math.hypot(x - dn.x, y - dn.y) > (dn.touch ? 11 : 6)) return;
+  const z = board.at(dn.x, dn.y);
+  if (mode === 'edit') return editTap(z);
+  if (!U) {
+    if (wait?.kind === 'roll' && z.mid) answer('roll');
+    else if (wait?.kind === 'roll' && z.zone === 'cube' && canD(L.turn)) answer('double');
+    return;
+  }
+  U.cursor = null;
+  const n = own(z);
+  const path = board.sel && U.ch?.get(n);
+  const stack = movable(n) && board.onStack(dn.x, dn.y, U.p, n);
+  if (path && n > 0) {
+    const [rx, ry] = board.landing(U.p, n);
+    const [cx, cy] = board.xy(U.p, n);
+    const distance = Math.hypot(rx - dn.x, ry - dn.y);
+    if (distance < board.u * 0.45 && (!stack || distance < Math.hypot(cx - dn.x, cy - dn.y)))
+      return doSteps(path);
+  }
+  if (z.mid && !stack) {
+    if (board.sel) return unselect();
+    if (!U.legal.length) return commitPlay();
+    if (mode !== 'lesson' && board.onDice(dn.x, dn.y) && U.d[0] !== U.d[1] && !U.stack.length) {
+      U.d = [U.d[1], U.d[0]];
+      U.rest = U.d.slice();
+      board.setDice(U.rest, U.p);
       refreshPlay();
     }
     return;
   }
-  if (mode === 'edit') return editTap(z);
-  if (!U) {
-    if (wait && wait.kind === 'roll' && ((z.zone === 'point' && z.mid) || z.zone === 'point')) {
-      if (z.mid) answer('roll');
-    } else if (wait && wait.kind === 'roll' && z.zone === 'cube' && canD(L.turn)) answer('double');
-    return;
+  if (board.sel) {
+    if (board.sel.p === n) return unselect();
+    if (path && !stack) return doSteps(path);
+    if (!movable(n)) return unselect();
   }
-  if (U.busy) return;
-  const n = own(z);
-  if (z.mid && !U.legal.length && z.zone === 'point') return commitPlay();
+  if (!movable(n)) return;
+  if (S.moveStyle === 'tap' && !board.sel) {
+    const opts = U.legal.filter((s) => s.from === n);
+    return doSteps([opts.find((s) => s.die === U.rest[0]) || opts[0]]);
+  }
+  if (select(n)) {
+    closePanel();
+    playControls();
+  }
+});
+document.addEventListener('pointerdown', (e) => {
   if (
-    mode !== 'lesson' &&
-    z.mid &&
-    U.d[0] !== U.d[1] &&
-    !U.stack.length &&
-    !(board.sel && board.dests.some((d) => d.to === n)) &&
-    !(n > 0 && L.pos[U.p][n])
-  ) {
-    U.d = [U.d[1], U.d[0]];
-    U.rest = U.d.slice();
-    board.setDice(U.rest, U.p);
-    return refreshPlay();
-  }
-  if (board.sel && board.dests.some((d) => d.to === n)) return doSteps(U.ch.get(n));
-  if (n > 0 && U.legal.some((s) => s.from === n)) {
-    if (S.moveStyle === 'tap' || (board.sel && board.sel.p === n)) {
-      const opts = U.legal.filter((s) => s.from === n),
-        pick = opts.find((s) => s.die === U.rest[0]) || opts[0];
-      return doSteps([pick]);
-    }
-    return select(n);
-  }
-  unselect();
+    e.isPrimary &&
+    U &&
+    board.sel &&
+    !board.drag &&
+    !U.busy &&
+    !e.target.closest('#board,button,#panel,#shade')
+  )
+    unselect();
 });
 
 /* ---------- finishing ---------- */
