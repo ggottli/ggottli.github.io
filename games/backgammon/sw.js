@@ -1,5 +1,16 @@
-// Keeps Backgammon playable offline. Change the version when you upload a new build.
-const V = 'backgammon-252dfc91';
-self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'])).then(() => self.skipWaiting())); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('backgammon-') && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
-self.addEventListener('fetch', e => { const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return; e.respondWith(caches.open(V).then(c => c.match(e.request, { ignoreSearch: true })).then(r => r || fetch(e.request))); });
+// Updated by tools/cache.mjs whenever an app file changes.
+const version = 'backgammon-05b8e0eb058e5220';
+const files = ["./","index.html","icon-512.png","manifest.webmanifest","icon-180.png","icon-192.png","styles.css","assets.js","engine.js","themes.js","brain.js","coach.js","board.js","game.js","interface.js","review.js","practice.js","stats.js","extras.js","backup.js","events.js"];
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(version).then(cache =>
+    cache.addAll(files.map(path => new Request(new URL(path, self.registration.scope), {cache:'reload'})))));
+});
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>
+    k.startsWith('backgammon-') && k!==version).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
+});
+self.addEventListener('fetch', event => {
+  const r=event.request;
+  if (r.method!=='GET' || !r.url.startsWith(self.registration.scope)) return;
+  event.respondWith(caches.open(version).then(cache=>cache.match(r,{ignoreSearch:true})).then(hit=>hit||fetch(r)));
+});
