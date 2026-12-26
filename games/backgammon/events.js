@@ -34,7 +34,10 @@ const TAP = {
 
   deal,
   career,
-  postal,
+  postal: () => {
+    onlineClub?.leave();
+    postal();
+  },
   lesson: () => lesson(0),
   challenge: (el) => challenge(+el.dataset.i),
   swing: (el) => goto_(+el.dataset.g, +el.dataset.i),

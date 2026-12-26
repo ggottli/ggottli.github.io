@@ -10,7 +10,22 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const pct = (x, d) => (x * 100).toFixed(d == null ? 0 : d) + '%';
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 const playerID = activePlayer(),
-  prefix = playerPrefix(playerID);
+  guestPrefix = playerPrefix(playerID);
+const authKey = 'bg.account.auth';
+const accountID = (() => {
+  try {
+    const legacy = guestPrefix + 'auth';
+    if (!localStorage.getItem(authKey) && localStorage.getItem(legacy)) {
+      localStorage.setItem(authKey, localStorage.getItem(legacy));
+      localStorage.removeItem(legacy);
+    }
+    const id = JSON.parse(localStorage.getItem(authKey))?.user?.id;
+    return id && /^[A-Za-z0-9-]+$/.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+})();
+const prefix = accountID ? 'bg.member.' + accountID + '.' : guestPrefix;
 const mem = {};
 const store = {
   get(k, d) {

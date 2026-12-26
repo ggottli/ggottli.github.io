@@ -1876,3 +1876,278 @@ details p {
     gap: 4px;
   }
 }
+.accountBar,
+.matchOption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 17px;
+  padding: 12px 16px;
+  font-weight: 700;
+}
+.accountBar {
+  margin: 0 0 14px;
+  font-size: 15px;
+  padding: 9px 13px;
+}
+.accountBar b {
+  margin-left: auto;
+  font-size: 14px;
+  color: var(--pri);
+  white-space: nowrap;
+}
+.accountBar small,
+.matchOption small {
+  display: block;
+  font-size: 13px;
+  color: var(--soft);
+  font-weight: 500;
+}
+.cloudMark,
+.matchOption i {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  color: var(--pri);
+  background: var(--bg2);
+  font-style: normal;
+}
+.cloudMark svg {
+  width: 24px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.65;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.matchOption {
+  font-size: 19px;
+  padding: 18px;
+}
+.matchOption span {
+  flex: 1;
+}
+.matchOption i {
+  width: 46px;
+  height: 46px;
+  font-size: 26px;
+}
+.accountBar:hover,
+.matchOption:hover,
+.joinFriend:hover {
+  border-color: var(--pri);
+}
+.velvet {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 20px;
+  padding: 26px 22px;
+  color: #fff6df;
+  background:
+    radial-gradient(ellipse at 90% 0%, #30796c, transparent 68%), linear-gradient(135deg, #10352f, #144b43);
+  box-shadow: inset 0 0 0 1px #ecc87c80;
+  text-align: left;
+}
+.velvet:before,
+.velvet:after {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  z-index: -1;
+  border-radius: 15px;
+  border: 1px solid #eed3944d;
+  pointer-events: none;
+}
+.velvet:after {
+  inset: 0 0 0 48%;
+  background: repeating-linear-gradient(90deg, #ffda9120 0 20%, #fff6dd0c 20% 40%);
+  border: none;
+  clip-path: polygon(0 0, 10% 82%, 20% 0, 30% 82%, 40% 0, 50% 82%, 60% 0, 70% 82%, 80% 0, 90% 82%, 100% 0);
+}
+.velvet h2,
+#sheet .velvet h2 {
+  font:
+    400 clamp(27px, 6vw, 38px) / 1.18 Federo,
+    sans-serif;
+  color: inherit;
+  margin: 8px 0 4px;
+}
+.velvet small {
+  font-size: 11px;
+  color: #ffdb90;
+  letter-spacing: 0.17em;
+  font-weight: 800;
+}
+.velvet p {
+  color: #fff6df;
+  margin: 4px 0 10px;
+  font-size: 15px;
+}
+.velvet .btn.pri {
+  background: #ffda94;
+  color: #123e35;
+  width: 100%;
+  margin-top: 12px;
+}
+.clubDice {
+  position: absolute;
+  right: 32px;
+  top: 29px;
+  display: flex;
+  align-items: center;
+  transform: rotate(12deg);
+  font-family: serif;
+}
+.clubDice i {
+  font-style: normal;
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 37px;
+  background: #fff5d9;
+  color: #143a33;
+  font-size: 41px;
+  line-height: 1;
+  border-radius: 8px;
+  box-shadow:
+    0 4px 0 #af9263,
+    0 9px 12px #0004;
+}
+.clubDice i + i {
+  transform: rotate(-32deg) translate(-7px, 16px);
+  color: #ae472d;
+}
+.joinFriend {
+  background: var(--panel);
+  border-radius: 15px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+}
+.joinFriend summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.joinFriend input,
+.joinFriend .btn {
+  width: 100%;
+  margin-top: 10px;
+}
+.eloBand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+}
+.member {
+  position: relative;
+}
+.member .velvet {
+  padding: 23px 18px;
+}
+.member .clubDice {
+  right: 39px;
+  top: 39px;
+  scale: 0.76;
+}
+.netClose {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  color: white;
+  font-size: 25px;
+  width: 34px;
+  height: 34px;
+}
+.signTabs {
+  display: flex;
+  background: var(--bg);
+  padding: 4px;
+  border-radius: 14px;
+  margin: 18px 0 10px;
+}
+.signTabs button {
+  flex: 1;
+  padding: 10px 2px;
+  font-weight: 700;
+  border-radius: 11px;
+  font-size: 15px;
+}
+.signTabs [aria-pressed='true'] {
+  background: var(--panel);
+  box-shadow: 0 2px 7px #0002;
+}
+.member label {
+  display: block;
+  font-weight: 700;
+  font-size: 14px;
+  margin: 13px 0;
+}
+.member input.t {
+  display: block;
+  width: 100%;
+  font-size: 16px;
+  margin: 5px 0;
+  padding: 13px;
+  font-weight: 500;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.member .soft {
+  font-size: 15px;
+}
+.member .txt {
+  margin-top: 6px;
+}
+#accountError:not(:empty) {
+  margin-top: 12px;
+  font-weight: 600;
+}
+@media (max-width: 430px) {
+  .clubDice {
+    scale: 0.75;
+    right: 16px;
+    top: 19px;
+  }
+  .member .clubDice {
+    scale: 0.6;
+    right: 24px;
+  }
+  .member .velvet h2 {
+    font-size: 25px;
+  }
+}
+@media (max-width: 355px) {
+  .member .clubDice {
+    display: none;
+  }
+}
+.netList {
+  display: grid;
+  gap: 13px;
+}
+.netList .btn {
+  width: 100%;
+}
+.netList h2 {
+  margin: 12px 0 0;
+}
+.netList .matchOption {
+  font-size: 18px;
+}
+#pin .velvet + .stack {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+}
+#pin .velvet + .stack input {
+  width: 100%;
+}

@@ -530,7 +530,8 @@ function home() {
   const due = DB.deck.filter((d) => d.due <= Date.now()).length;
   show('home');
   $('#home').innerHTML =
-    `<div class="hero"><canvas id="hc"></canvas></div><div class="homein"><div class="brand"><h1>Backgammon</h1><button class="profilebtn" data-a="profile" aria-label="Player profile">${playerPicture()}<span>${esc(S.names[0])}</span></button></div><div class="menu">${s ? `<button class="btn pri wide" data-a="resume">Continue<small>${esc(s.M.names[1])}, ${s.M.score[0]} to ${s.M.score[1]}</small></button>` : ''}<button class="btn ${s ? '' : 'pri'} wide" data-a="cpu">Play the computer<small>${esc(OPP[S.lastOpp].name)}, ${OPP[S.lastOpp].rank.toLowerCase()}</small></button>${daily().last === dayKey() ? '' : `<button class="btn wide" data-a="dr" data-k="daily">Position of the day<small>${daily().run ? daily().run + ' day streak' : 'New today'}</small></button>`}<button class="btn" data-a="local">Two players</button><button class="btn" data-a="practice">Practice${due ? ` (${due})` : ''}</button><button class="btn" data-a="career">Career</button><button class="btn" data-a="postal">Play by link</button>${onlineClub ? '<button class="btn wide" data-a="online">Online club<small>Account · Multiplayer · Rankings</small></button>' : ''}<button class="btn wide boutique" data-a="shop"><span>Shop</span>${coins(wallet().balance)}</button></div><div class="links"><button data-a="learn">Learn</button><button data-a="stats">Statistics</button><button data-a="settings">Settings</button></div></div>`;
+    `<div class="hero"><canvas id="hc"></canvas></div><div class="homein"><div class="brand"><h1>Backgammon</h1><button class="profilebtn" data-a="profile" aria-label="Player profile">${playerPicture()}<span>${esc(S.names[0])}</span></button></div>${onlineClub?.badge() || ''}<div class="menu">${s ? `<button class="btn pri wide" data-a="resume">Continue<small>${esc(s.M.names[1])}, ${s.M.score[0]} to ${s.M.score[1]}</small></button>` : ''}<button class="btn ${s ? '' : 'pri'} wide" data-a="cpu">Play the computer<small>${esc(OPP[S.lastOpp].name)}, ${OPP[S.lastOpp].rank.toLowerCase()}</small></button>${daily().last === dayKey() ? '' : `<button class="btn wide" data-a="dr" data-k="daily">Position of the day<small>${daily().run ? daily().run + ' day streak' : 'New today'}</small></button>`}<button class="btn" data-a="local">Two players</button><button class="btn" data-a="practice">Practice${due ? ` (${due})` : ''}</button><button class="btn" data-a="career">Career</button><button class="btn" data-a="postal">Play by link</button>${onlineClub ? '<button class="btn wide" data-a="online">Online club<small>Play friends or find a ranked game</small></button>' : ''}<button class="btn wide boutique" data-a="shop"><span>Shop</span>${coins(wallet().balance)}</button></div><div class="links"><button data-a="learn">Learn</button><button data-a="stats">Statistics</button><button data-a="settings">Settings</button></div></div>`;
+  onlineClub?.onHome();
   const hr = $('.hero').getBoundingClientRect(),
     z = Math.max(hr.width * (wide() ? 1.02 : 1.35), hr.height * 1.25);
   applyTheme();
@@ -597,11 +598,14 @@ function settings(from) {
         }
       : home;
   page(
-    `<h1>Settings</h1><div class="set col">Appearance${seg('appearance', [
-      ['system', 'System'],
-      ['light', 'Light'],
-      ['dark', 'Dark'],
-    ])}</div>${tg('haptic', 'Haptic feedback', 'On supported devices')}<div class="set col">Effects volume${seg(
+    `<h1>Settings</h1>${!from ? onlineClub?.badge() || '' : ''}<div class="set col">Appearance${seg(
+      'appearance',
+      [
+        ['system', 'System'],
+        ['light', 'Light'],
+        ['dark', 'Dark'],
+      ],
+    )}</div>${tg('haptic', 'Haptic feedback', 'On supported devices')}<div class="set col">Effects volume${seg(
       'volume',
       [
         [0.35, 'Quiet'],
@@ -667,7 +671,7 @@ function settings(from) {
       [2, 'Deep'],
     ],
   )}</div>
-  <h2>Your data</h2><p class="soft">Each backup covers the current profile only, including its picture, coins and purchases. Backups include your unfinished match, career, statistics, practice and settings. Copy a backup to move them to another device.</p><div class="row" style="margin-top:12px"><button class="btn" data-a="export">Copy backup</button><button class="btn" data-a="import">Restore</button><button class="btn" data-a="wipe">Erase all</button></div>
+  <h2>Your data</h2><p class="soft">Each backup covers the current profile only, including its picture, coins and purchases. Backups include your unfinished match, career, statistics, practice and settings. Copy a backup to move them to another device.</p><div class="row" style="margin-top:12px"><button class="btn" data-a="export">Copy backup</button><button class="btn" data-a="import">Restore</button>${accountID ? '' : '<button class="btn" data-a="wipe">Erase all</button>'}</div>
   <h2>About the engine</h2><p class="soft">Backgammon taught itself by playing over 800,000 games against itself. In 600 test games it broke even with GNU Backgammon on its fast setting. Bear-offs use exact tables, and match scores use the Kazaross XG2 equity table.</p>`,
     '',
     back,

@@ -35,6 +35,7 @@ const assert = require('node:assert/strict');
             p = u.pathname.split('/').pop(),
             body = req.postDataJSON();
           let json;
+          if (p === 'logout') json = {};
           if (p === 'token' || p === 'signup')
             json = {
               access_token: 'test',
@@ -73,18 +74,25 @@ const assert = require('node:assert/strict');
         });
         await page.goto(process.env.GAME_URL);
         page.net = (key) => page.click('[data-net="' + key + '"]');
-        await page.click('[data-a=online]');
+        await page.evaluate(() => {
+          S.names[0] = 'Local player';
+          saveS();
+        });
+        await page.net('account');
+        if (id === 'alice') await page.net('signup');
         await page.fill('#netEmail', id + '@example.test');
-        await page.click('summary:visible');
+
         await page.fill('#netPassword', 'mock-only-password');
         await page.net(id === 'alice' ? 'register' : 'password');
-        await page.net('first');
+        await page.waitForFunction(() => typeof accountID !== 'undefined' && accountID && store.get('elo'));
+        await page.click('[data-a=online]');
         await page.waitForSelector('[data-net=invite]');
         return page;
       }),
     );
     await a.net('invite');
     const link = await a.inputValue('#inviteURL');
+    await b.click('summary:visible');
     await b.fill('#joinCode', link);
     await b.net('join');
     await b.waitForSelector('#game.on');
@@ -99,17 +107,40 @@ const assert = require('node:assert/strict');
     await q.waitForFunction(() => !!U, null, { timeout: 18000 });
     assert.equal(game.rev, 2);
     await q.reload();
+    await q.waitForFunction(() => typeof accountID !== 'undefined' && accountID && store.get('elo'));
     await q.click('[data-a=online]');
     await q.net('open-' + game.id);
     await q.waitForFunction(() => !!U);
     await a.evaluate(() => home());
+    await a.evaluate(() => store.set('dirty', true));
     saves.alice.rev++;
-    await a.click('[data-a=online]');
+    await a.net('account');
+    await a.net('sync');
     await a.waitForSelector('[data-net=load]');
     saves.alice.data.settings.names[0] = 'Cloud Player';
     a.once('dialog', (d) => d.accept());
     await a.net('load');
     await a.waitForFunction(() => typeof S !== 'undefined' && S.names[0] === 'Cloud Player');
+    await a.waitForFunction(() => typeof accountID !== 'undefined' && accountID && store.get('elo'));
+    await a.evaluate(() => {
+      S.names[0] = 'Account player';
+      S.haptic = !S.haptic;
+      saveS();
+    });
+    await a.net('account');
+    await a.net('logout');
+    await a.waitForFunction(() => typeof S !== 'undefined' && !accountID && S.names[0] === 'Local player');
+    assert.equal(saves.alice.data.settings.names[0], 'Account player');
+    await a.evaluate(() => {
+      for (const k of Object.keys(localStorage)) if (k.startsWith('bg.member.')) localStorage.removeItem(k);
+    });
+    await a.net('account');
+    await a.fill('#netEmail', 'alice@example.test');
+    await a.fill('#netPassword', 'mock-only-password');
+    await a.net('password');
+    await a.waitForFunction(
+      () => typeof S !== 'undefined' && S.names[0] === 'Account player' && store.get('elo'),
+    );
     assert.deepEqual(errors, []);
     console.log('Two clients, invite, server move, opponent refresh, reconnect and save conflict passed');
   } finally {

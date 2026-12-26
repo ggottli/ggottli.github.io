@@ -41,7 +41,7 @@ function profile() {
     a = milestones();
   const recent = r.slice(-10);
   page(
-    `<h1>Player profile</h1><div class="clubcard">
+    `<h1>Player profile</h1>${onlineClub?.badge() || ''}<div class="clubcard">
  <div class="identity"><button data-a="picture" aria-label="Edit profile picture">${playerPicture()}</button><input aria-label="Player name" class="t" id="nickname" maxlength="16" value="${esc(S.names[0])}"></div>
  <button class="txt" data-a="picture">Edit profile picture</button><p class="soft">Or choose a crest</p><div class="symbols">${seg(
    'avatar',
@@ -58,14 +58,18 @@ function profile() {
    )
    .join('')}
  <h2>Achievements</h2><button class="txt" data-a="profileAwards">See coin rewards</button><div class="miles">${a.map(([label, ok]) => `<span class="${ok ? 'd' : ''}">${ok ? '✓ ' : ''}${esc(label)}</span>`).join('')}</div>
- <h2>Players on this device</h2><p class="soft">Each player has a separate match, career, settings and backup. Switching reloads the app.</p>
+ ${
+   accountID
+     ? ''
+     : `<h2>Players on this device</h2><p class="soft">Each player has a separate match, career, settings and backup. Switching reloads the app.</p>
  <div class="track">${libraries()
    .map(
      (id) =>
        `<button class="btn" data-a="switchPlayer" data-id="${esc(id)}" ${playerID === id ? 'disabled' : ''}>${esc(playerSettings(id).names[0])}<small>${id === playerID ? 'Active' : 'Switch'}</small></button>`,
    )
    .join('')}
- <button class="btn pri" data-a="newPlayer">Add player</button></div>`,
+ <button class="btn pri" data-a="newPlayer">Add player</button></div>`
+ }`,
     '',
     home,
     profile,

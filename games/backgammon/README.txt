@@ -57,8 +57,14 @@ Online club
 - The function verifies bearer tokens with Auth before any privileged action.
   The database checks turn revisions and applies ranked results atomically.
   After engine changes run node tools/rules.mjs to regenerate shared rules.
-- Sign in from Online club. First sync is opt-in. A newer cloud save requires
-  a choice before replacing local data. Download the local copy if needed.
+- Sign in from Home, Profile or Settings. Guests keep their browser library.
+  New accounts copy the active guest. Returning accounts restore their own
+  save automatically. Sign out to return to the original guest library.
+  Conflicting edits require choosing a version. Download a backup first.
+- Online club offers unrated live games over Realtime Broadcast without
+  accounts. Share the link privately. These games trust both players and
+  keep the latest table on each browser. Run node tests/friends.cjs with
+  GAME_URL set to check two guest browsers against hosted Realtime.
   Offline guest and computer achievements are self-reported. Ranked wins,
   ratings and competitive dice are controlled by the server.
 - Ranked games use one-point play, a starting Elo of 1200 and K=32.
