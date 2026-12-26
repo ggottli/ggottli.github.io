@@ -1,41 +1,22 @@
-async function replayLast() {
-  const g = M && M.games.length && game(),
-    ev = g && g.ev[g.ev.length - 1];
-  if (
-    !ev ||
-    ev.k !== 'm' ||
-    !ev.mv.length ||
-    (U && (U.busy || U.stack.length)) ||
-    !((wait && wait.kind === 'roll') || U)
-  )
-    return;
-  const tk = token,
-    keep = L.pos.map((x) => x.slice()),
-    ds = board.dice;
-  board.pos = dec(ev.b, ev.p);
-  board.last = [];
-  board.movable = [];
-  board.setDice(ev.d[0] === ev.d[1] ? [ev.d[0], ev.d[0], ev.d[0], ev.d[0]] : ev.d, ev.p);
-  const u = U;
-  if (u) u.busy = true;
-  let q = Int8Array.from(ev.b, (c) => parseInt(c, 36));
-  await sleep(250);
-  for (const m of ev.mv) {
-    const s = E.applyStep(q, m[0], m[1]);
-    q = s.pos;
-    await board.step(ev.p, m[0], m[1], s.hit, unp(q, ev.p));
-    if (tk !== token) return;
-  }
-  await sleep(300);
-  if (tk !== token) return;
-  if (u) u.busy = false;
-  board.pos = keep;
-  board.dice = ds;
-  board.last = ev.mv.map((m) => ({ pl: ev.p, p: m[1] }));
-  if (U) refreshPlay();
-  board.dirty();
-}
 const TAP = {
+  heat: (e) => heatPractice(+e.dataset.n),
+  tools: toolsMenu,
+  profile,
+  scenarios,
+  league: () => circuitMatch('league'),
+  tour: (e) => circuitMatch('tour', +e.dataset.i),
+  switchPlayer: (e) => switchPlayer(e.dataset.id),
+  newPlayer: addPlayer,
+  equip: (e) => equip(e.dataset.key),
+  saveProfile: () => {
+    const n = $('#nickname').value.trim();
+    if (!n) return toast('Enter a name');
+    S.names = [n, S.names[1]];
+    saveS();
+    profile();
+    toast('Profile saved');
+  },
+
   deal,
   career,
   postal,
@@ -94,11 +75,11 @@ const TAP = {
   },
   start: () => {
     if (pick.mode === 'local') {
-      S.names = [$('#n0').value.trim() || 'You', $('#n1').value.trim() || 'Guest'];
+      pick.names = [$('#n0').value.trim() || S.names[0], $('#n1').value.trim() || 'Guest'];
     } else S.lastOpp = pick.opp;
     S.lastLen = pick.len;
     saveS();
-    newMatch({ mode: pick.mode, len: pick.len, opp: pick.opp, cubeOn: S.cubeOn });
+    newMatch({ names: pick.names, mode: pick.mode, len: pick.len, opp: pick.opp, cubeOn: S.cubeOn });
   },
   editor,
   goto: (e) => goto_(+e.dataset.g, +e.dataset.i),
@@ -141,7 +122,7 @@ const TAP = {
       '<h2>Erase everything?</h2><p class="soft">Matches, statistics, practice positions and settings on this device.</p><div class="stack"><button class="btn acc" data-act="go">Erase all</button><button class="btn" style="background:var(--panel2)" data-act="no">Cancel</button></div>',
       (a) => {
         if (a === 'go') {
-          for (const k of ['settings', 'matches', 'deck', 'live', 'drill', 'daily']) store.del(k);
+          for (const k of ['settings', 'matches', 'deck', 'live', 'drill', 'daily', 'training']) store.del(k);
           Object.assign(S, DEF);
           DB.list = [];
           DB.deck = [];
@@ -211,6 +192,11 @@ function onAct(a) {
     if (a === 'rollout') return rollOut();
   }
   if (mode === 'drill') {
+    if (a === 'finished') {
+      token++;
+      M = null;
+      return practice();
+    }
     if (a === 'dnext') return drillNext(drill.kind);
     if (a === 'dstop') {
       token++;
@@ -224,6 +210,7 @@ function onAct(a) {
   }
   if (mode === 'edit') return editAct(a);
   if (mode === 'openings') {
+    if (a === 'reply') return openingReply();
     if (a[0] === 'o') return openings(a.slice(1));
     if (a[0] === 'k') {
       openings.k = +a[1];
@@ -249,6 +236,7 @@ document.addEventListener('click', (e) => {
     const v = JSON.parse(d.v);
     if (d.seg === '_len') pick.len = v;
     else S[d.seg] = v;
+    if (d.seg === 'avatar') $('.identity .medal').outerHTML = badge(v);
     [...t.parentElement.children].forEach((x) => x.classList.toggle('on', x === t));
     return d.seg === '_len' ? repage(() => setup(pick.mode)) : changed(d.seg);
   }

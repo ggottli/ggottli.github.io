@@ -185,7 +185,13 @@ const url = process.env.GAME_URL || 'http://127.0.0.1:8073/';
     });
     assert.equal(await r.evaluate(() => careerState().titles), 1);
     assert.equal(await r.evaluate(() => careerState().unlocked), 2);
-    assert.ok(await r.evaluate(() => careerState().rating > 1000 && milestones()[0][1]));
+    assert.ok(
+      await r.evaluate(
+        () =>
+          careerState().rating > 1000 &&
+          milestones().some(([label, earned]) => label === 'Win a backgammon' && earned),
+      ),
+    );
     await r.locator('[data-a=challenge][data-i="-1"]').click();
     await r.waitForFunction('M && M.career==="cup" && M.opp===0');
     await r.evaluate(() => {
@@ -195,6 +201,14 @@ const url = process.env.GAME_URL || 'http://127.0.0.1:8073/';
     });
     await click('pback', r);
     await click('stats', r);
+    await r.locator('.heat button:enabled').first().click();
+    await r.waitForFunction('U && drill.kind==="heat"');
+    await r.evaluate(() => {
+      token++;
+      U = null;
+      M = null;
+      stats();
+    });
     await click('open', r);
     await r.waitForSelector('[data-graph]');
     await click('swing', r);

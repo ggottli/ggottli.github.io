@@ -9,11 +9,13 @@ const esc = (s) =>
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const pct = (x, d) => (x * 100).toFixed(d == null ? 0 : d) + '%';
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+const playerID = activePlayer(),
+  prefix = playerPrefix(playerID);
 const mem = {};
 const store = {
   get(k, d) {
     try {
-      const v = localStorage.getItem('tabula.' + k);
+      const v = localStorage.getItem(prefix + k);
       return v == null ? (k in mem ? mem[k] : d) : JSON.parse(v);
     } catch (e) {
       return k in mem ? mem[k] : d;
@@ -22,7 +24,7 @@ const store = {
   set(k, v) {
     mem[k] = v;
     try {
-      localStorage.setItem('tabula.' + k, JSON.stringify(v));
+      localStorage.setItem(prefix + k, JSON.stringify(v));
       return true;
     } catch (e) {
       return false;
@@ -31,11 +33,16 @@ const store = {
   del(k) {
     delete mem[k];
     try {
-      localStorage.removeItem('tabula.' + k);
+      localStorage.removeItem(prefix + k);
     } catch (e) {}
   },
 };
 const DEF = {
+  avatar: 0,
+  appearance: 'system',
+  haptic: false,
+  volume: 0.7,
+  finishHome: false,
   pieces: 'default',
   dieStyle: 'default',
   theme: 'riviera',
@@ -101,7 +108,7 @@ const OPP = [
     name: 'Odile',
     rank: 'Expert',
     bio: 'Plays the percentages. Rarely wrong by much.',
-    lvl: { ply: 0, noise: 0.02 },
+    lvl: { ply: 0, noise: 0.02, style: { run: 0.005 } },
   },
   {
     id: 'tabula',
@@ -205,7 +212,7 @@ function burst(t, dur, freq, q, vol, type) {
   f.frequency.value = freq;
   f.Q.value = q;
   const g = c.createGain();
-  g.gain.value = vol;
+  g.gain.value = vol * S.volume;
   s.connect(f);
   f.connect(g);
   g.connect(c.destination);
@@ -218,7 +225,7 @@ function tone(t, f, dur, vol, type) {
   o.type = type || 'sine';
   o.frequency.value = f;
   g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(vol, t + 0.012);
+  g.gain.linearRampToValueAtTime(vol * S.volume, t + 0.012);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g);
   g.connect(c.destination);
@@ -229,19 +236,20 @@ const snd = {
   dice() {
     if (!audio()) return;
     const t = AC.currentTime;
-    for (let i = 0; i < 9; i++)
-      burst(t + i * 0.055 + Math.random() * 0.03, 0.05, 1500 + Math.random() * 1700, 3, 0.55 * (1 - i / 12));
+    for (let i = 0; i < 4; i++)
+      burst(t + i * 0.032 + Math.random() * 0.03, 0.05, 1500 + Math.random() * 1700, 3, 0.55 * (1 - i / 12));
   },
   put() {
     if (!audio()) return;
     const t = AC.currentTime;
     burst(t, 0.045, 1250 + Math.random() * 300, 2.5, 0.9);
-    tone(t, 210, 0.07, 0.16, 'triangle');
+    tone(t, board.theme.style === 'inlay' ? 164 : 210, 0.07, 0.16, 'triangle');
   },
   hit() {
     if (!audio()) return;
     const t = AC.currentTime;
-    burst(t, 0.09, 800, 1.5, 1.3);
+    burst(t, 0.09, 800, 1.5, 1.05);
+    burst(t + 0.12, 0.07, 520, 2, 0.38);
     burst(t + 0.05, 0.06, 1800, 3, 0.8);
     tone(t, 130, 0.14, 0.28, 'triangle');
   },
@@ -249,6 +257,7 @@ const snd = {
     if (!audio()) return;
     const t = AC.currentTime;
     burst(t, 0.05, 2200, 4, 0.6);
+    burst(t + 0.04, 0.045, 1190, 2, 0.36);
     tone(t + 0.02, 620, 0.12, 0.07);
   },
   note() {
@@ -356,7 +365,7 @@ function newMatch(o) {
     mode: o.mode,
     len: o.len,
     opp: o.opp,
-    names: o.mode === 'cpu' ? [S.names[0], OPP[o.opp].name] : [S.names[0], S.names[1]],
+    names: o.mode === 'cpu' ? [S.names[0], OPP[o.opp].name] : o.names || S.names.slice(),
     cubeOn: o.cubeOn && o.len > 1,
     score: [0, 0],
     craw: 0,
@@ -471,7 +480,10 @@ async function loop() {
             : null;
         while (true) {
           let a = 'roll';
-          if (could || !S.autoRoll) {
+          if (
+            could ||
+            (!S.autoRoll && !(S.finishHome && E.maxPt(p52(p, L.pos), 0) <= 6 && !E.hasContact(p52(p, L.pos))))
+          ) {
             acts([
               { id: 'double', label: `Double to ${L.cube.v * 2}`, hide: !could },
               { id: 'roll', label: 'Roll', pri: 1 },
@@ -610,8 +622,17 @@ async function loop() {
         const contact = E.hasContact(p52(p, L.pos));
         let auto = null;
         if (g.n === 1 && S.autoForced) auto = g.moves(0);
-        else if (S.autoBear && !contact) {
-          const r = await live.run('hint', { b: b0, d, x: ctxOf(p), depth: 0 });
+        else if (
+          (S.autoBear || (S.finishHome && E.maxPt(p52(p, L.pos), 0) <= 6)) &&
+          !contact &&
+          !L.partial?.length
+        ) {
+          const r = await live.run('hint', {
+            b: b0,
+            d,
+            x: ctxOf(p),
+            depth: E.maxPt(p52(p, L.pos), 0) <= 6 ? 1 : 0,
+          });
           if (!ok()) return;
           auto = r.c[0].mv;
         }
@@ -696,26 +717,13 @@ function seat() {
 }
 async function openingRoll(a, b) {
   // one die each, from opposite sides
-  const ds = board.dice,
-    G = board.G();
-  ds.forEach((d, i) => {
-    d.fin = d.M;
-  });
-  const p0 = [G.W * 0.74, G.mid],
-    p1 = [G.W * 0.24, G.mid];
-  const at = [p0, p1];
+  const G = board.G();
+  const at = [
+    [G.W * 0.74, G.mid],
+    [G.W * 0.24, G.mid],
+  ];
   if (board.dir < 0) at.reverse();
-  await board.tween(560 / S.speed, (t) =>
-    ds.forEach((d, i) => {
-      const e = 1 - Math.pow(1 - t, 2.4),
-        s = i ? -1 : 1;
-      d.x = at[i][0] + (1 - e) * 2 * s;
-      d.y = at[i][1] + s * (1 - e) * G.half * 0.9;
-      d.lift = Math.abs(Math.sin(e * 8)) * (1 - e);
-    }),
-  );
-  ds.forEach((d) => (d.lift = 0));
-  board.dirty();
+  await board.tumble(at, true);
   snd.put();
   await sleep(500 / S.speed);
 }
@@ -755,10 +763,16 @@ function markDie(n, off) {
   if (i >= 0) ds[i].used = true;
   return i;
 }
+board.onBounce = (impact) => {
+  if (!audio()) return;
+  const t = AC.currentTime;
+  burst(t, 0.035, 900 + Math.random() * 800, 3, Math.min(0.65, impact * 0.09));
+  tone(t, board.theme.style === 'timber' ? 145 : 216, 0.052, 0.06, 'triangle');
+};
 board.onLand = (hit, off) => {
-  if (hit && S.sound && navigator.vibrate)
+  if (S.haptic && navigator.vibrate)
     try {
-      navigator.vibrate(18);
+      navigator.vibrate(hit ? [18, 25, 15] : off ? 14 : 7);
     } catch (e) {}
   if (hit) snd.hit();
   else if (off) snd.off();

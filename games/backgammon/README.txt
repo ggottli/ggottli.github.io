@@ -22,3 +22,19 @@ Development
 - After editing app files run node tools/cache.mjs and commit sw.js with them.
   Check with node tools/cache.mjs --check. Close existing game tabs to activate
   an updated offline cache. A waiting worker keeps old and new assets separate.
+
+Player and study features
+- Open the crest beside Backgammon to create or switch local profiles.
+  Each player has a separate save, collection and backup. Older saves stay
+  with the first profile. No login or remote profile service is required.
+- On your turn, Coach opens replay, position advice and a separate board
+  for exploring variations. Select a checker first to ask about its moves.
+- Practice offers five positions per local day and a rotating daily goal.
+  Tap a colored heatmap point under Statistics to revisit your own mistakes.
+- Career has five-match seasons, a six-stop tour, a ladder and a cup.
+  Ratings are local estimates. The tour temporarily changes the table.
+- Enable automatic bear-off in the game menu. It leaves cube decisions
+  to you. Immersive mode uses browser fullscreen where supported.
+- Run node tests/interaction.cjs, node tests/club.cjs and
+  node tests/presentation.cjs alongside the browser tests. Use a fresh
+  browser context. Haptic tests verify vibration requests through a mock.

@@ -95,7 +95,7 @@ function reviewPage() {
     return 'A close match on both counts.';
   };
   page(
-    `<h1>${esc(title)}</h1><p>${story()}</p>${s.left ? `<p class="soft" style="margin-top:8px"><span class="spin"></span> Analysing, ${plural(s.left, 'decision')} to go</p>` : ''}
+    `<h1>${esc(title)}</h1><p>${esc(story())}</p>${coachReport(m, s)}${s.left ? `<p class="soft" style="margin-top:8px"><span class="spin"></span> Analysing, ${plural(s.left, 'decision')} to go</p>` : ''}
   <h2>${m.len === 1 ? 'Chance to win' : 'Chance to win the match'}</h2>${graph(m, w, 210)}${turningPoints(m)}<p class="soft" style="font-size:14px">${esc(n[0])} at the top, ${esc(n[1])} at the bottom. Dots are blunders. Tap anywhere to open that moment.</p>
   <h2>How well each side played</h2><div class="big"><div><b>${pr(a)}</b><span>${esc(n[0])}: ${a.n ? levelOf(a.pr).toLowerCase() : 'no data'}</span></div><div><b>${pr(b)}</b><span>${esc(n[1])}: ${b.n ? levelOf(b.pr).toLowerCase() : 'no data'}</span></div></div><p class="soft" style="font-size:14px">Performance rating: average mistake per decision. Lower is better, and under 5 is world class.${a.fix || b.fix ? ` ${[a, b].map((x, i) => (x.fix ? `The tutor caught ${plural(x.fix, 'mistake')} for ${n[i] === 'You' ? 'you' : esc(n[i])}. Without it the rating would be ${x.rawpr.toFixed(1)}.` : '')).join(' ')}` : ''}</p>
   ${m.done && !s.left ? `<h2>Skill or luck?</h2>${lsBar(netL, netS, w)}<p class="soft" style="font-size:14px">From an even start, the dice moved ${esc(n[0] === 'You' ? 'your' : n[0] + "'s")} winning chances by ${sgn(netL, 0)} and the difference in play moved them by ${sgn(netS, 0)}.</p>` : ''}

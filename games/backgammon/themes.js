@@ -263,8 +263,79 @@ Object.assign(THEMES, {
     },
   },
 });
-function styledTheme() {
-  const t = THEMES[S.theme];
-  const c = palettes[S.pieces] || t.c;
-  return { ...t, c, dice: palettes[S.dieStyle] || c };
+const finishSets = [
+  ['marble', 'Marble', '#f8f3df', '#8395a3', '#303c51', '#87929c'],
+  ['shell', 'Mother of pearl', '#fcf6e6', '#73cad2', '#653363', '#e097c7'],
+  ['stone', 'Stone', '#e6b179', '#91572c', '#2b3835', '#748477'],
+  ['resin', 'Resin', '#acedd3', '#27a9b1', '#ba1b45', '#ff907c'],
+  ['jade', 'Jade', '#ece5ce', '#fffefa', '#09624c', '#68e8bb'],
+  ['ruby', 'Ruby', '#ffe5ac', '#d4924a', '#8a0b40', '#fc4971'],
+  ['royal', 'Royal', '#f9cf74', '#fff3c7', '#202165', '#7456df'],
+];
+for (const [material, label, base, vein, other, glint] of finishSets) {
+  palettes[material] = [
+    { material, base, vein, deep: '#866743', name: label + ' light' },
+    { material, base: other, vein: glint, deep: '#171324', name: label + ' dark' },
+  ];
+  paletteOptions.push([material, label]);
 }
+function availableSets() {
+  const locked = rewards()
+    .filter((r) => !r[3])
+    .map((r) => r[0]);
+  return paletteOptions.filter(([id]) => !locked.includes(id));
+}
+for (const [id, name, note, frame, felt, a, b, set] of [
+  ['walnut', 'Walnut', 'Smoked walnut · marble', '#382219', '#78503b', '#e4c393', '#311b15', 'marble'],
+  ['mahogany', 'Mahogany', 'Red mahogany · stone', '#441b18', '#8b3925', '#efc697', '#4c171c', 'stone'],
+  ['maple', 'Maple', 'Honey maple · resin', '#86502b', '#dba873', '#fff0c5', '#8a452b', 'resin'],
+  ['bosphorus', 'Bosphorus', 'Turkish inlay · pearl', '#292227', '#124849', '#ffe7a8', '#ac5644', 'shell'],
+]) {
+  THEMES[id] = {
+    ...THEMES.damascus,
+    name,
+    note,
+    frame,
+    felt,
+    bar: frame,
+    feltEdge: frame,
+    a,
+    b,
+    c: palettes[set],
+    style: id === 'bosphorus' ? 'inlay' : 'timber',
+    ui: {
+      ...THEMES.riviera.ui,
+      bg: '#dbc8ad',
+      bg2: '#f2e7d4',
+      panel: '#fff7e9',
+      panel2: '#ebd8bd',
+      ink: '#301f19',
+      soft: '#644731',
+      line: '#bd9e7c',
+      pri: frame,
+    },
+  };
+}
+const night = matchMedia('(prefers-color-scheme: dark)');
+function styledTheme() {
+  const isTour = M?.career === 'tour' && $('#game').classList.contains('on') && !M.done;
+  const t = THEMES[isTour ? cities[M.opp][1] : S.theme];
+  const c = palettes[S.pieces] || t.c;
+  const dark = S.appearance === 'dark' || (S.appearance === 'system' && night.matches);
+  const ui = dark ? THEMES.midnight.ui : t.ui.dark ? THEMES.paper.ui : t.ui;
+  return { ...t, ui, c, dice: palettes[S.dieStyle] || c };
+}
+night.addEventListener?.('change', () => {
+  if (S.appearance === 'system') applyTheme();
+});
+function immersive() {
+  const active = $('#game').classList.toggle('immersive');
+  if (active) document.documentElement.requestFullscreen?.().catch(() => {});
+  else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  fit.k = '';
+  fit();
+}
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement) $('#game').classList.remove('immersive');
+  fit();
+});

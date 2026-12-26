@@ -17,7 +17,7 @@ function practice() {
   const due = DB.deck.filter((d) => d.due <= Date.now()),
     tot = store.get('drill', { seen: 0, right: 0, streak: 0, best: 0 });
   page(
-    `<h1>Practice</h1>${focusButton()}<div class="menu"><button class="btn wide" data-a="dr" data-k="daily">Position of the day<small>${daily().last === dayKey() ? 'Done today' : daily().run ? daily().run + ' day streak' : 'One a day'}</small></button><button class="btn ${due.length ? 'pri' : ''} wide" data-a="dr" data-k="mine" ${DB.deck.length ? '' : 'disabled'}>Your own mistakes<small>${due.length ? plural(due.length, 'position') + ' ready' : DB.deck.length ? 'All done for now' : 'None yet'}</small></button><button class="btn ${due.length ? '' : 'pri'} wide" data-a="dr" data-k="new">Find the best play<small>Fresh positions</small></button><button class="btn wide" data-a="dr" data-k="pips">Count the pips<small>Beat the clock</small></button><button class="btn wide" data-a="openings">Opening rolls<small>All 15, with reasons</small></button><button class="btn wide" data-a="editor">Set up a position<small>Ask for the best play</small></button></div><p class="soft" style="margin-top:14px">Errors from your matches come back here until you get each one right three times, with longer gaps each time.</p><div class="big"><div><b>${tot.seen}</b><span>positions tried</span></div><div><b>${tot.seen ? pct(tot.right / tot.seen) : '–'}</b><span>solved</span></div><div><b>${tot.best}</b><span>longest streak</span></div></div>`,
+    `<h1>Practice</h1>${trainingMenu()}${focusButton()}<div class="menu"><button class="btn wide" data-a="dr" data-k="daily">Position of the day<small>${daily().last === dayKey() ? 'Done today' : daily().run ? daily().run + ' day streak' : 'One a day'}</small></button><button class="btn ${due.length ? 'pri' : ''} wide" data-a="dr" data-k="mine" ${DB.deck.length ? '' : 'disabled'}>Your own mistakes<small>${due.length ? plural(due.length, 'position') + ' ready' : DB.deck.length ? 'All done for now' : 'None yet'}</small></button><button class="btn ${due.length ? '' : 'pri'} wide" data-a="dr" data-k="new">Find the best play<small>Fresh positions</small></button><button class="btn wide" data-a="dr" data-k="pips">Count the pips<small>Beat the clock</small></button><button class="btn wide" data-a="openings">Opening explorer<small>All 15, with reasons</small></button><button class="btn wide" data-a="editor">Set up a position<small>Ask for the best play</small></button></div><p class="soft" style="margin-top:14px">Errors from your matches come back here until you get each one right three times, with longer gaps each time.</p><div class="big"><div><b>${tot.seen}</b><span>positions tried</span></div><div><b>${tot.seen ? pct(tot.right / tot.seen) : '–'}</b><span>solved</span></div><div><b>${tot.best}</b><span>longest streak</span></div></div>`,
     '',
     home,
   );
@@ -40,7 +40,11 @@ async function drillNext(kind) {
   fit();
   if (kind === 'pips') return pipDrill(tk);
   let q;
-  if (kind === 'focus') {
+  if (kind === 'heat') q = drill.heat[drill.at++ % drill.heat.length];
+  else if (kind === 'routine' || kind === 'mission' || kind.startsWith('goal')) {
+    q = trainingCard(kind);
+    if (!q) return practice();
+  } else if (kind === 'focus') {
     say('Finding a position');
     q = await focusPuzzle(tk);
     if (tk !== token) return;
@@ -64,6 +68,9 @@ async function drillNext(kind) {
   const T = store.get('drill', { seen: 0, right: 0, streak: 0, best: 0 });
   $('#mid').innerHTML =
     `${kind === 'focus' ? CONCEPTS[q.topic][0] : kind === 'mine' ? 'Your own mistakes' : kind === 'daily' ? 'Position of the day' : 'Find the best play'}<small>${kind === 'daily' ? new Date().toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) : 'Streak ' + T.streak}</small>`;
+  if (q.title) $('#mid').textContent = q.title;
+  if (kind === 'heat') $('#mid').textContent = 'Try the position again';
+  if (kind === 'routine') $('#mid').textContent = 'Daily training · ' + (training().index + 1) + '/5';
   M = { mode: 'drill', names: ['You', 'Opponent'], cubeOn: false, craw: 0, score: [0, 0], len: 1, games: [] };
   L = { pos: dec(q.b, 0), turn: 0, cube: { v: q.x.cube, o: null } };
   const base = L.pos.map((x) => x.slice());
@@ -73,12 +80,20 @@ async function drillNext(kind) {
   );
   showPos();
   plates(M.names, L.pos, null, 0, [pl[0], null]);
-  const mv = await humanPlay(0, base, q.d);
+  const turn = humanPlay(0, base, q.d);
+  if (q.goal)
+    sheet(
+      `<h2>${q.title}</h2><p>${q.goal}</p><button class="btn pri wide" data-act="play">Play position</button>`,
+      closeSheet,
+      true,
+    );
+  const mv = await turn;
   if (tk !== token) return;
   acts([{ id: 'x', label: 'Checking', off: 1 }]);
   const A = await live.run('an', { b: q.b, d: q.d, mv, x: q.x, depth: 2 });
   if (tk !== token) return;
-  const good = A.err < 0.02;
+  const good = q.objective ? achieved(q, mv) : A.err < 0.02;
+  scoreTraining(kind, good);
   T.seen++;
   if (good) {
     T.right++;
@@ -125,7 +140,7 @@ function drillPaint() {
   const t = $('#panel .panel'),
     st = t ? t.scrollTop : 0;
   panel(
-    `<div class="ph"><div><h2>${exact ? 'That is the best play' : drill.good ? 'Good enough' : 'There is better'}</h2><p class="soft">${exact ? 'Next best: ' + (A.c[1] ? note(A.c[1].mv) + ', ' + (A.c[0].eq - A.c[1].eq).toFixed(3) + ' behind.' : 'none.') : `Yours is ${A.err.toFixed(3)} behind.`}</p></div></div>${exact && A.c[1] ? rowsHTML({ c: [A.c[0], A.c[1]], i: 1 }, drill.sel).replace('Yours', 'Next') : rowsHTML(A, drill.sel)}${
+    `${q.objective ? `<p class="eyebrow">${drill.good ? 'Goal complete' : 'Goal missed'}</p>` : ''}${drill.kind === 'routine' ? `<p class="eyebrow">Daily set · ${training().right}/${training().index} accurate</p>` : ''}<div class="ph"><div><h2>${exact ? 'That is the best play' : A.err < 0.02 ? 'Good enough' : 'There is better'}</h2><p class="soft">${exact ? 'Next best: ' + (A.c[1] ? note(A.c[1].mv) + ', ' + (A.c[0].eq - A.c[1].eq).toFixed(3) + ' behind.' : 'none.') : `Yours is ${A.err.toFixed(3)} behind.`}</p></div></div>${exact && A.c[1] ? rowsHTML({ c: [A.c[0], A.c[1]], i: 1 }, drill.sel).replace('Yours', 'Next') : rowsHTML(A, drill.sel)}${
       exact
         ? A.c[1]
           ? whyHTML(q.b, A.c[0], A.c[1])
@@ -140,7 +155,9 @@ function drillPaint() {
   say('');
   acts([
     { id: 'dstop', label: 'Stop' },
-    { id: 'dnext', label: 'Next position', pri: 1 },
+    (drill.kind === 'routine' && training().index === 5) || (q.objective && drill.good)
+      ? { id: 'finished', label: 'Finish', pri: 1 }
+      : { id: 'dnext', label: q.objective ? 'Try again' : 'Next position', pri: 1 },
   ]);
   if ($('#panel .panel')) $('#panel .panel').scrollTop = st;
 }
@@ -238,6 +255,7 @@ function openings(r) {
           : '<p><span class="spin"></span></p>'
       }`,
     );
+    if (c) acts([{ id: 'reply', label: 'Explore replies', pri: 1 }]);
     if (c) preview(0, enc(0, unp(E.start(), 0)), c[openings.k], openings.k ? MINE : BEST);
   };
   openings.k = 0;
@@ -488,7 +506,7 @@ const LESSONS = [
 ];
 function learn() {
   page(
-    `<h1>Learn</h1><button class="btn pri wide" data-a="lesson">Guided game · 4 turns</button><p class="soft">Keyboard play — focus the board, use arrow keys to choose a move and Enter to play it. U undoes a move. H gives a hint.</p><div class="menu"><button class="btn wide" data-a="openings">Opening rolls<small>All 15, with reasons</small></button><button class="btn wide" data-a="dr" data-k="new">Find the best play<small>Fresh positions</small></button></div>
+    `<h1>Learn</h1><button class="btn pri wide" data-a="lesson">Guided game · 4 turns</button><p class="soft">Keyboard play — focus the board, use arrow keys to choose a move and Enter to play it. U undoes a move. H gives a hint.</p><div class="menu"><button class="btn wide" data-a="openings">Opening explorer<small>All 15, with reasons</small></button><button class="btn wide" data-a="dr" data-k="new">Find the best play<small>Fresh positions</small></button></div>
   <h2>The rules in a minute</h2><p>Both sides race 15 checkers around the board in opposite directions. Yours travel from the 24-point down to your home board, points 6 to 1, and then off.</p><ul class="why"><li>Roll two dice and move one checker for each number, or one checker with both. Doubles are played four times.</li><li>You may land on any point not held by two or more enemy checkers. You must use both dice if any legal play does, and the larger one if only one can be used.</li><li>A lone checker is a blot. Land on it and it goes to the bar. Its owner must bring it in before moving anything else.</li><li>Once all 15 are home you can bear off. First to clear the board wins: one point, two for a gammon (the loser has taken none off), three for a backgammon (and still has a checker on the bar or in the winner's home).</li><li>Before rolling you may offer to double the stakes. The other side takes and owns the cube, or passes and loses the current value.</li><li>In a match, once someone is one point from winning, the next game is played without the cube. That is the Crawford rule.</li></ul>
   <h2>Eight ideas that win games</h2><div class="cards">${LESSONS.map((l, i) => `<div class="les"><canvas id="l${i}"></canvas><h3>${CONCEPTS[l[0]][0]}</h3><p>${CONCEPTS[l[0]][1]}</p></div>`).join('')}</div>
   <h2>Words you will meet</h2>${[

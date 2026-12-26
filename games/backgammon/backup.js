@@ -20,6 +20,7 @@ function backup() {
     deck: DB.deck,
     live: store.get('live', null),
     daily: store.get('daily', null),
+    training: store.get('training', null),
     drill: store.get('drill', null),
   };
 }
@@ -50,7 +51,7 @@ function validateBackup(d) {
         (m.mode === 'local' || (count(m.opp) && m.opp < 6)) &&
         [1, 3, 5, 7, 9, 13].includes(m.len) &&
         pair(m.score, (x) => count(x) && x <= m.len) &&
-        (m.career == null || (m.mode === 'cpu' && ['ladder', 'cup'].includes(m.career))),
+        (m.career == null || (m.mode === 'cpu' && ['ladder', 'cup', 'league', 'tour'].includes(m.career))),
     );
     if (!full) return;
     check(Array.isArray(m.games) && m.games.length);
@@ -98,7 +99,9 @@ function validateBackup(d) {
       s.lastOpp < 6,
   );
   for (const key of Object.keys(s)) check(Object.hasOwn(DEF, key) && typeof s[key] === typeof DEF[key]);
-  for (const key of Object.keys(DEF)) if (!['pieces', 'dieStyle'].includes(key)) check(Object.hasOwn(s, key));
+  for (const key of Object.keys(DEF))
+    if (!['pieces', 'dieStyle', 'avatar', 'appearance', 'volume', 'haptic', 'finishHome'].includes(key))
+      check(Object.hasOwn(s, key));
   check([0.7, 1, 2, 6].includes(s.speed) && [0, 1, 2].includes(s.depth) && [1, -1].includes(s.dir));
   for (const key of ['pieces', 'dieStyle'])
     check(s[key] == null || paletteOptions.some(([k]) => k === s[key]));
@@ -131,6 +134,31 @@ function validateBackup(d) {
     ['daily', ['last', 'run', 'best']],
   ])
     if (d[key] != null) check(fields.every((f) => count(d[key][f])));
+  if (s.avatar != null) check(count(s.avatar) && s.avatar < symbols.length);
+  if (s.appearance != null) check(['system', 'light', 'dark'].includes(s.appearance));
+  if (s.volume != null) check([0.35, 0.7, 1].includes(s.volume));
+  if (d.training != null) {
+    const t = d.training;
+    check(
+      count(t.day) &&
+        count(t.sets) &&
+        count(t.solved) &&
+        count(t.index) &&
+        t.index <= 5 &&
+        count(t.right) &&
+        t.right <= t.index &&
+        typeof t.won === 'boolean',
+    );
+    if (t.cards)
+      check(
+        Array.isArray(t.cards) &&
+          t.cards.length === 5 &&
+          t.cards.every(
+            (q) =>
+              boardCode(q.b) && dice(q.d) && q.x && validCube(q.x.cube) && count(q.x.me) && count(q.x.op),
+          ),
+      );
+  }
   if (d.live) {
     const { M: m, L: l } = d.live;
     match(m, true);
@@ -167,19 +195,20 @@ function restoreBackup(d) {
     deck: d.deck,
     drill: d.drill,
     daily: d.daily,
+    training: d.training,
     live: d.tabula === 1 ? store.get('live', null) : d.live,
   };
   const keys = Object.keys(values);
-  const before = keys.map((k) => localStorage.getItem('tabula.' + k));
+  const before = keys.map((k) => localStorage.getItem(prefix + k));
   try {
     for (const k of keys) {
-      if (values[k] == null) localStorage.removeItem('tabula.' + k);
-      else localStorage.setItem('tabula.' + k, JSON.stringify(values[k]));
+      if (values[k] == null) localStorage.removeItem(prefix + k);
+      else localStorage.setItem(prefix + k, JSON.stringify(values[k]));
     }
   } catch {
-    for (const k of keys) localStorage.removeItem('tabula.' + k);
+    for (const k of keys) localStorage.removeItem(prefix + k);
     before.forEach((v, i) => {
-      if (v != null) localStorage.setItem('tabula.' + keys[i], v);
+      if (v != null) localStorage.setItem(prefix + keys[i], v);
     });
     throw Error('storage');
   }

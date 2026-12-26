@@ -66,7 +66,7 @@ function turningPoints(m) {
 }
 
 // Career progress is derived from completed matches, including restored history.
-function careerState() {
+function careerState(history) {
   let rating = 1000,
     unlocked = 0,
     round = 0,
@@ -76,6 +76,7 @@ function careerState() {
     const won = m.win === 0;
     const expected = 1 / (1 + 10 ** ((950 + 120 * m.opp - rating) / 400));
     rating += Math.round(32 * (Number(won) - expected));
+    history?.push(rating);
     if (won && m.career === 'ladder') unlocked = Math.min(5, Math.max(unlocked, m.opp + 1));
     if (m.career === 'cup') {
       round = won ? round + 1 : 0;
@@ -92,7 +93,7 @@ function career() {
   page(
     `<h1>Career</h1><div class="big totals"><div><b>${s.rating}</b><span>rating</span></div>
     <div><b>${s.titles}</b><span>cups</span></div><div><b>${s.unlocked + 1}/6</b><span>unlocked</span></div></div>
-    <h2>Club cup</h2><p>Win three single games in a row. A loss sends you back to the first round.</p>
+    ${circuit()}<h2>Club cup</h2><p>Win three single games in a row. A loss sends you back to the first round.</p>
     <button class="btn pri wide" data-a="challenge" data-i="-1" ${s.unlocked < 2 ? 'disabled' : ''}>
     ${s.unlocked < 2 ? 'Beat Marcel to enter' : ['Quarterfinal', 'Semifinal', 'Final'][s.round] + ' · ' + OPP[s.round].name}</button>
     <h2>Ladder</h2><p>Win a three-point match to unlock the next rival. Only career matches affect your rating. Free play keeps all opponents available.</p>

@@ -14,6 +14,10 @@ function milestones() {
     bs = Math.max(bs, c);
   });
   return [
+    ['Tour champion', season().city === 6],
+    ['Masters champion', season().crowns > 0],
+    ['Five in a day', training().sets > 0],
+    ['Challenge specialist', training().solved >= 7],
     ['Win a backgammon', res((g) => g.kind === 'backgammon')],
     [
       'Perfect accuracy · 20+ decisions',
@@ -83,7 +87,7 @@ function stats() {
     }
   });
   page(
-    `<h1>Statistics</h1>${
+    `<h1>Statistics</h1>${heatmap()}${
       all.length
         ? `<div class="big"><div><b>${w}–${all.length - w}</b><span>won and lost against the computer</span></div><div><b>${pr == null ? '–' : pr.toFixed(1)}</b><span>${pr == null ? 'rating' : 'rating: ' + levelOf(pr).toLowerCase()}</span></div><div><b>${st}</b><span>win streak, best ${bs}</span></div></div>${ch}
   ${

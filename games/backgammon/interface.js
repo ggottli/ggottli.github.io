@@ -21,6 +21,10 @@ function applyTheme() {
   faces = [board.sprite(board.colorOf(0), 24), board.sprite(board.colorOf(1), 24)];
 }
 function show(id) {
+  if (document.fullscreenElement && $('#game').classList.contains('immersive'))
+    document.exitFullscreen().catch(() => {});
+  $('#studyBtn').hidden = true;
+  $('#game').classList.remove('immersive');
   $('#odds').classList.remove('pending');
   $('#game').classList.remove('training');
   $$('.screen').forEach((x) => x.classList.toggle('on', x.id === id));
@@ -108,7 +112,8 @@ function paintAll() {
   if (!M) return;
   if (mode === 'play')
     $('#mid').innerHTML =
-      `${M.len === 1 ? 'Single game' : 'Match to ' + M.len}<small>${M.craw === 1 ? 'Crawford game, no doubling' : `Game ${M.games.length}`}</small>`;
+      `${M.career === 'tour' ? cities[M.opp][0] + ' · ' + M.len : M.len === 1 ? 'Single game' : 'Match to ' + M.len}<small>${M.craw === 1 ? 'Crawford game, no doubling' : `Game ${M.games.length}`}</small>`;
+  $('#studyBtn').hidden = mode !== 'play';
   $('#tut').hidden = mode !== 'play';
   $('#tut').classList.toggle('on', S.tutor);
   $('#tut').setAttribute('aria-pressed', S.tutor);
@@ -117,7 +122,7 @@ function paintAll() {
   paintLog();
 }
 function plateHTML(pl, o) {
-  const c = `<img src="${faces[pl]}" alt=""><b>${esc(o.name)}</b>${o.sub ? `<span class="rank">${esc(o.sub)}</span>` : ''}<span class="sp"></span>${o.pips != null ? `<span class="pip">${o.pips} pips</span>` : ''}${o.score != null ? `<span class="sc">${o.score}</span>` : ''}`;
+  const c = `${mode === 'play' && M?.mode === 'cpu' ? (pl ? portrait(M.opp, reaction()) : badge(S.avatar)) : `<img src="${faces[pl]}" alt="">`}<b>${esc(o.name)}</b>${o.sub ? `<span class="rank">${esc(o.sub)}</span>` : ''}<span class="sp"></span>${o.pips != null ? `<span class="pip">${o.pips} pips</span>` : ''}${o.score != null ? `<span class="sc">${o.score}</span>` : ''}`;
   return c;
 }
 function plates(names, pos, score, turn, subs) {
@@ -141,7 +146,7 @@ function paintPlates() {
   if (mode === 'play' && M && L)
     plates(M.names, L.pos, M.score, L.phase === 'over' ? -1 : L.turn, [
       S.tutor && L.phase !== 'open' && L.phase !== 'over' ? plan(E, p52(0, L.pos))[0] : null,
-      M.mode === 'cpu' ? OPP[M.opp].rank : null,
+      M.mode === 'cpu' ? voices[M.opp][reaction()] : null,
     ]);
 }
 function oddsBar(p, names) {
@@ -379,12 +384,12 @@ function showResult(over) {
   acts([]);
   const yay = over && (!me || l.w === 0),
     tk = token;
-  if (yay) board.rain(l.w);
+  if (yay) board.rain(l.w, l.kind);
   setTimeout(
     () => {
       if (tk !== token || !M) return;
       sheet(
-        `<h2>${esc(w)} ${verb} ${over && M.len > 1 ? 'the match' : 'the game'}</h2><p class="soft">${plural(l.pts, 'point')}${kind ? ', ' + kind : ''}. ${M.len > 1 ? `Score ${M.score[0]} to ${M.score[1]}, match to ${M.len}.` : ''}${!over && M.craw === 1 ? ' Next is the Crawford game: no doubling.' : ''}</p><div class="stack">${over ? '<button class="btn pri" data-act="review">See the full breakdown</button><button class="btn" style="background:var(--panel2)" data-act="again">' + (M.career ? 'Back to career' : 'Play again') + '</button><button class="btn" style="background:var(--panel2)" data-act="home">Main menu</button>' : '<button class="btn pri" data-act="next">Next game</button><button class="btn" style="background:var(--panel2)" data-act="review">Review so far</button>'}</div>`,
+        `<h2>${esc(w)} ${verb} ${over && M.len > 1 ? 'the match' : 'the game'}</h2><p class="soft">${plural(l.pts, 'point')}${kind ? ', ' + kind : ''}. ${M.len > 1 ? `Score ${M.score[0]} to ${M.score[1]}, match to ${M.len}.` : ''}${!over && M.craw === 1 ? ' Next is the Crawford game: no doubling.' : ''}</p>${over && M.career ? careerResult(M) : ''}<div class="stack">${over ? '<button class="btn pri" data-act="review">Coach report & breakdown</button><button class="btn" style="background:var(--panel2)" data-act="again">' + (M.career ? 'Back to career' : 'Play again') + '</button><button class="btn" style="background:var(--panel2)" data-act="home">Main menu</button>' : '<button class="btn pri" data-act="next">Next game</button><button class="btn" style="background:var(--panel2)" data-act="review">Review so far</button>'}</div>`,
         (a) => {
           if (a === 'next') answer('next');
           if (a === 'review') review(M, !over);
@@ -393,7 +398,8 @@ function showResult(over) {
             home();
             return career();
           }
-          if (a === 'again') newMatch({ mode: M.mode, len: M.len, opp: M.opp, cubeOn: S.cubeOn });
+          if (a === 'again')
+            newMatch({ names: M.names, mode: M.mode, len: M.len, opp: M.opp, cubeOn: S.cubeOn });
         },
         true,
       );
@@ -405,7 +411,7 @@ function gameMenu() {
   if (mode !== 'play') return;
   const p = L.phase === 'over' ? 0 : M.mode === 'cpu' ? 0 : L.turn;
   sheet(
-    `<h2>Game</h2><div class="stack">${tg('odds', 'Win chances', 'A live bar under the board')}${tg('pips', 'Pip counts')}${tg('sound', 'Sound')}<div class="set col">Speed${seg(
+    `<h2>Game</h2><div class="stack"><button class="btn" data-act="study">Coach, replay & what if</button><button class="btn" data-act="focus">${$('#game').classList.contains('immersive') ? 'Exit immersive mode' : 'Immersive mode'}</button>${tg('finishHome', 'Automatic bear-off', 'Plays safe home-board races. You still decide doubles.')}${tg('odds', 'Win chances', 'A live bar under the board')}${tg('pips', 'Pip counts')}${tg('sound', 'Sound')}<div class="set col">Speed${seg(
       'speed',
       [
         [0.7, 'Slow'],
@@ -422,6 +428,14 @@ function gameMenu() {
         : ''
     }<div style="height:6px"></div><button class="btn pri" data-act="close">Back to the game</button><button class="btn" style="background:var(--panel2)" data-act="set">All settings</button><button class="btn" style="background:var(--panel2)" data-act="resign">Resign this game</button><button class="btn" style="background:var(--panel2)" data-act="leave">Save and leave</button></div>`,
     (a) => {
+      if (a === 'study') {
+        closeSheet();
+        return toolsMenu();
+      }
+      if (a === 'focus') {
+        closeSheet();
+        return immersive();
+      }
       if (a === 'close') closeSheet();
       if (a === 'leave') home();
       if (a === 'set') settings('game');
@@ -459,7 +473,9 @@ const seg = (k, o, v) =>
   `<div class="seg" role="group">${o.map(([x, l]) => `<button class="${(v === undefined ? S[k] : v) === x ? 'on' : ''}" data-seg="${k}" data-v='${JSON.stringify(x)}'>${l}</button>`).join('')}</div>`;
 function changed(k) {
   saveS();
-  if (['pieces', 'dieStyle', 'theme', 'swap', 'dir', 'numbers', 'speed', 'layout'].includes(k)) {
+  if (
+    ['appearance', 'pieces', 'dieStyle', 'theme', 'swap', 'dir', 'numbers', 'speed', 'layout'].includes(k)
+  ) {
     applyTheme();
     fit.k = '';
     fit();
@@ -512,7 +528,7 @@ function home() {
   const due = DB.deck.filter((d) => d.due <= Date.now()).length;
   show('home');
   $('#home').innerHTML =
-    `<div class="hero"><canvas id="hc"></canvas></div><div class="homein"><h1>Backgammon</h1><div class="menu">${s ? `<button class="btn pri wide" data-a="resume">Continue<small>${esc(s.M.names[1])}, ${s.M.score[0]} to ${s.M.score[1]}</small></button>` : ''}<button class="btn ${s ? '' : 'pri'} wide" data-a="cpu">Play the computer<small>${esc(OPP[S.lastOpp].name)}, ${OPP[S.lastOpp].rank.toLowerCase()}</small></button>${daily().last === dayKey() ? '' : `<button class="btn wide" data-a="dr" data-k="daily">Position of the day<small>${daily().run ? daily().run + ' day streak' : 'New today'}</small></button>`}<button class="btn" data-a="local">Two players</button><button class="btn" data-a="practice">Practice${due ? ` (${due})` : ''}</button><button class="btn" data-a="career">Career</button><button class="btn" data-a="postal">Play by link</button></div><div class="links"><button data-a="learn">Learn</button><button data-a="stats">Statistics</button><button data-a="settings">Settings</button></div></div>`;
+    `<div class="hero"><canvas id="hc"></canvas></div><div class="homein"><div class="brand"><h1>Backgammon</h1><button class="profilebtn" data-a="profile" aria-label="Player profile">${badge(S.avatar)}<span>${esc(S.names[0])}</span></button></div><div class="menu">${s ? `<button class="btn pri wide" data-a="resume">Continue<small>${esc(s.M.names[1])}, ${s.M.score[0]} to ${s.M.score[1]}</small></button>` : ''}<button class="btn ${s ? '' : 'pri'} wide" data-a="cpu">Play the computer<small>${esc(OPP[S.lastOpp].name)}, ${OPP[S.lastOpp].rank.toLowerCase()}</small></button>${daily().last === dayKey() ? '' : `<button class="btn wide" data-a="dr" data-k="daily">Position of the day<small>${daily().run ? daily().run + ' day streak' : 'New today'}</small></button>`}<button class="btn" data-a="local">Two players</button><button class="btn" data-a="practice">Practice${due ? ` (${due})` : ''}</button><button class="btn" data-a="career">Career</button><button class="btn" data-a="postal">Play by link</button></div><div class="links"><button data-a="learn">Learn</button><button data-a="stats">Statistics</button><button data-a="settings">Settings</button></div></div>`;
   const hr = $('.hero').getBoundingClientRect(),
     z = Math.max(hr.width * (wide() ? 1.02 : 1.35), hr.height * 1.25);
   applyTheme();
@@ -544,7 +560,7 @@ function setup(kind) {
   };
   page(
     kind === 'cpu'
-      ? `<h1>Choose an opponent</h1><div class="opps">${OPP.map((o, i) => `<button class="opp ${pick.opp === i ? 'on' : ''}" data-a="opp" data-i="${i}"><span class="m" style="background-image:url(${faces[1]});--pc:${board.theme.c[board.colorOf(1)].base > '#aaaaaa' ? '#3a1a1a' : '#fff'}">${o.name === 'The House' ? 'H' : o.name[0]}</span><b>${o.name}</b><span class="dots" aria-label="Strength ${i + 1} of 6">${OPP.map((_, k) => `<i class="${k <= i ? 'f' : ''}"></i>`).join('')}</span><small>${o.rank}. ${o.bio}${rec(i) ? ` You have ${rec(i)}.` : ''}</small></button>`).join('')}</div>`
+      ? `<h1>Choose an opponent</h1><div class="opps">${OPP.map((o, i) => `<button class="opp ${pick.opp === i ? 'on' : ''}" data-a="opp" data-i="${i}">${portrait(i)}<b>${o.name}</b><span class="dots" aria-label="Strength ${i + 1} of 6">${OPP.map((_, k) => `<i class="${k <= i ? 'f' : ''}"></i>`).join('')}</span><small>${o.rank}. ${o.bio}${rec(i) ? ` You have ${rec(i)}.` : ''}</small></button>`).join('')}</div>`
       : `<h1>Two players</h1><p class="soft">Pass the device back and forth. The first player sits at the bottom.</p><div class="set"><div>First player</div><input class="t" style="width:170px" id="n0" maxlength="14" value="${esc(S.names[0])}"></div><div class="set"><div>Second player</div><input class="t" style="width:170px" id="n1" maxlength="14" value="${esc(S.names[1])}"></div>${tg('rotate', 'Turn the board each turn', 'Each player sees their own side at the bottom')}`,
     '',
     home,
@@ -579,13 +595,24 @@ function settings(from) {
         }
       : home;
   page(
-    `<h1>Settings</h1><h2 style="margin-top:0">Board</h2><div class="themes">${Object.entries(THEMES)
+    `<h1>Settings</h1><div class="set col">Appearance${seg('appearance', [
+      ['system', 'System'],
+      ['light', 'Light'],
+      ['dark', 'Dark'],
+    ])}</div>${tg('haptic', 'Haptic feedback', 'On supported devices')}<div class="set col">Effects volume${seg(
+      'volume',
+      [
+        [0.35, 'Quiet'],
+        [0.7, 'Normal'],
+        [1, 'Full'],
+      ],
+    )}</div><h2>Board</h2><div class="themes">${Object.entries(THEMES)
       .map(
         ([k, t]) =>
           `<button class="th ${S.theme === k ? 'on' : ''}" data-seg="theme" data-v='"${k}"'><canvas id="t_${k}"></canvas><span><b>${t.name}</b><small>${t.note}</small></span></button>`,
       )
       .join('')}</div>
-  <div class="set col">Checkers${seg('pieces', paletteOptions)}</div><div class="set col">Dice${seg('dieStyle', paletteOptions)}</div><div class="set col">Your pieces${seg(
+  <div class="set col">Checkers${seg('pieces', availableSets())}</div><div class="set col">Dice${seg('dieStyle', availableSets())}</div><div class="set col">Your pieces${seg(
     'swap',
     [
       [false, styledTheme().c[0].name],
@@ -614,7 +641,7 @@ function settings(from) {
     [2, 'Fast'],
     [6, 'Instant'],
   ])}</div>
-  ${tg('confirm', 'Confirm each play', 'Tap Done before the turn passes')}${tg('autoRoll', 'Roll automatically', 'When you cannot double')}${tg('autoForced', 'Play forced moves for me')}${tg('autoBear', 'Finish races for me', 'Plays the best move once contact is over')}${tg('rotate', 'Turn the board in two-player games')}${tg('sound', 'Sound')}
+  ${tg('confirm', 'Confirm each play', 'Tap Done before the turn passes')}${tg('autoRoll', 'Roll automatically', 'When you cannot double')}${tg('autoForced', 'Play forced moves for me')}${tg('finishHome', 'Automatic bear-off', 'Roll and play once home with no contact, pausing for cube decisions')}${tg('autoBear', 'Finish races for me', 'Plays the best move once contact is over')}${tg('rotate', 'Turn the board in two-player games')}${tg('sound', 'Sound')}
   <div class="set col">Dice<small>Random uses your device's secure number generator. Enter by hand lets you use real dice.</small>${seg(
     'dice',
     [
@@ -637,7 +664,7 @@ function settings(from) {
       [2, 'Deep'],
     ],
   )}</div>
-  <h2>Your data</h2><p class="soft">Backups include your unfinished match, career, statistics, practice and settings. Copy a backup to move them to another device.</p><div class="row" style="margin-top:12px"><button class="btn" data-a="export">Copy backup</button><button class="btn" data-a="import">Restore</button><button class="btn" data-a="wipe">Erase all</button></div>
+  <h2>Your data</h2><p class="soft">Each backup covers the current profile only. Backups include your unfinished match, career, statistics, practice and settings. Copy a backup to move them to another device.</p><div class="row" style="margin-top:12px"><button class="btn" data-a="export">Copy backup</button><button class="btn" data-a="import">Restore</button><button class="btn" data-a="wipe">Erase all</button></div>
   <h2>About the engine</h2><p class="soft">Backgammon taught itself by playing over 800,000 games against itself. In 600 test games it broke even with GNU Backgammon on its fast setting. Bear-offs use exact tables, and match scores use the Kazaross XG2 equity table.</p>`,
     '',
     back,

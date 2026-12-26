@@ -1264,3 +1264,372 @@ input.t {
 #game.training .gbar [data-a='gmenu'] {
   visibility: hidden;
 }
+
+/* Player library and study tools */
+.brand,
+.identity,
+.profilebtn,
+.formline,
+.choices {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.brand h1 {
+  margin: 0;
+  font-size: min(10vw, 52px);
+}
+.profilebtn {
+  flex: none;
+  max-width: 32%;
+  font-size: 14px;
+  font-weight: 700;
+}
+.profilebtn span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.medal {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  color: var(--priInk);
+  background: var(--pri);
+  box-shadow:
+    inset 0 0 0 2px var(--pri),
+    inset 0 0 0 3px #efc77d;
+  font-size: 20px;
+}
+.plate .medal,
+.plate .portrait {
+  width: 26px;
+  height: 26px;
+  font-size: 15px;
+  flex: none;
+}
+.plate {
+  cursor: pointer;
+}
+.opp .portrait {
+  grid-row: 1/3;
+  width: 42px;
+  height: 42px;
+}
+.portrait .eyes {
+  transform-origin: 20px 20px;
+  animation: blink 5.8s infinite;
+}
+.portrait.mood2 {
+  animation: nod 0.6s ease-out;
+}
+@keyframes blink {
+  0%,
+  92%,
+  96%,
+  100% {
+    transform: scaleY(1);
+  }
+  94% {
+    transform: scaleY(0.05);
+  }
+}
+@keyframes nod {
+  35% {
+    transform: rotate(-9deg) translateY(-2px);
+  }
+}
+.clubcard {
+  background: var(--panel);
+  padding: 18px;
+  border-radius: 18px;
+  margin: 16px 0;
+  border: 1px solid var(--line);
+}
+.clubcard .btn:not(.pri) {
+  background: var(--panel2);
+}
+.clubcard h2 {
+  margin: 8px 0;
+}
+.clubcard p + p {
+  margin-top: 12px;
+}
+.clubcard .wide,
+#sheet .wide,
+.reward {
+  margin-top: 10px;
+  width: 100%;
+  justify-content: space-between;
+  white-space: normal;
+}
+.clubcard .pri,
+#sheet .wide {
+  justify-content: center;
+}
+.clubcard input {
+  flex: 1;
+}
+.eyebrow {
+  font-size: 12px;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--soft);
+}
+progress {
+  width: 100%;
+  height: 10px;
+  accent-color: var(--pri);
+  margin: 10px 0;
+}
+.formline span {
+  display: grid;
+  place-items: center;
+  background: var(--good);
+  color: var(--panel);
+  border-radius: 50%;
+  width: 30px;
+  aspect-ratio: 1;
+  font-weight: 700;
+}
+.formline .loss {
+  background: var(--acc);
+  color: var(--accInk);
+}
+.symbols {
+  margin: 12px 0;
+}
+.symbols button {
+  font-size: 19px;
+  padding: 0;
+}
+.tour {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.stop {
+  background: var(--panel);
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  padding: 0 12px 14px;
+  gap: 6px;
+}
+.stop:disabled {
+  opacity: 0.6;
+}
+.stop b {
+  font: 24px Federo;
+}
+.stop small,
+.reward small {
+  font-size: 13px;
+  color: var(--soft);
+}
+.swatch {
+  width: calc(100% + 24px);
+  height: 54px;
+  margin: 0 -12px 6px;
+  background: repeating-conic-gradient(
+      from 155deg at 50% 0,
+      var(--light) 0 25deg,
+      var(--dark) 25deg 50deg,
+      var(--wood) 50deg 360deg
+    )
+    0 0 / 44px 100%;
+}
+.heat {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 2px;
+  margin: 14px 0;
+}
+.heat button {
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--acc) var(--intensity), var(--panel));
+  border-radius: 5px;
+  padding: 6px 0;
+}
+.heat small {
+  font-size: 11px;
+}
+.heat button b {
+  background: var(--panel);
+  color: var(--ink);
+  border-radius: 6px;
+  padding: 0 3px;
+}
+.choices,
+.set.col .seg {
+  flex-wrap: wrap;
+}
+.set.col .seg button {
+  min-width: 72px;
+}
+.choices .btn {
+  min-height: 42px;
+  padding: 0 12px;
+}
+#study {
+  display: block;
+  margin: 12px auto;
+  border-radius: 12px;
+  max-width: 100%;
+  height: auto;
+}
+details {
+  border-bottom: 1px solid var(--line);
+  padding: 12px 0;
+}
+summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+details p {
+  margin-top: 10px;
+}
+#studyBtn {
+  background: var(--pri);
+  color: var(--priInk);
+}
+#game.immersive :is(.plate, #tut, #studyBtn, #log, #odds) {
+  display: none;
+}
+#game.immersive:not(.paneled) .gbar .mid {
+  font-size: 13px;
+}
+#game.immersive .gbar .mid small {
+  display: none;
+}
+@media (max-width: 420px) {
+  .gbar .tut {
+    padding: 0 8px;
+    font-size: 13px;
+  }
+  .gbar .mid {
+    font-size: 13px;
+  }
+  .gbar .mid small {
+    font-size: 11px;
+  }
+  .formline {
+    gap: 3px;
+  }
+  .profilebtn {
+    gap: 5px;
+  }
+  .menu .btn {
+    padding-inline: 10px;
+  }
+  .homein {
+    padding-inline: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portrait,
+  .portrait .eyes {
+    animation: none;
+  }
+}
+
+#study {
+  touch-action: manipulation;
+}
+.heat button {
+  min-height: 48px;
+}
+.heat button:enabled {
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--acc);
+}
+.heat button:enabled small {
+  font-weight: 800;
+  background: var(--panel);
+  padding: 0 3px;
+  border-radius: 4px;
+}
+#sheet .choices button {
+  background: var(--panel2);
+}
+#sheet .btn.wide:not(.pri) {
+  background: var(--panel2);
+}
+.clubcard .reward,
+.reward[disabled] {
+  opacity: 1;
+}
+#pin .reward[disabled] {
+  color: var(--soft);
+}
+#sheet .track button {
+  background: var(--panel2);
+}
+#sheet .track button:last-child {
+  background: var(--pri);
+  color: var(--priInk);
+}
+#sheet .openg button:not(.on) {
+  background: var(--panel2);
+}
+#pin .clubcard .btn {
+  white-space: normal;
+}
+.ratingline {
+  display: block;
+  width: 100%;
+  max-height: 120px;
+  margin-block: 12px;
+}
+#game.immersive .stage {
+  align-self: stretch;
+}
+
+#game.immersive #log {
+  display: none !important;
+}
+@media (min-width: 900px) and (min-height: 501px) {
+  #game.immersive:not(.paneled) {
+    grid-template-columns: minmax(0, 1fr) 248px;
+    gap: 0 12px;
+    padding: 0 8px 8px;
+  }
+  #game.immersive:not(.paneled) .stage {
+    grid-row: 1/3;
+    grid-column: 1;
+  }
+  #game.immersive:not(.paneled) .gbar,
+  #game.immersive:not(.paneled) .dock {
+    grid-column: 2;
+  }
+  #game.immersive .acts {
+    flex-direction: column;
+  }
+  #game.immersive .acts .btn {
+    flex: none;
+  }
+}
+@media (max-height: 500px) and (min-width: 560px) {
+  .gbar .tut {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+  .gbar .mid {
+    font-size: 12px;
+  }
+  .gbar .mid small {
+    font-size: 10px;
+  }
+}

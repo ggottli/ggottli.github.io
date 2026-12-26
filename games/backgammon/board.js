@@ -251,7 +251,7 @@ function createBoard(canvas) {
     g.clip();
     overlay(
       g,
-      t.style === 'inlay' ? 'wood' : t.style === 'leather' ? 'leather' : 'grain',
+      ['inlay', 'timber'].includes(t.style) ? 'wood' : t.style === 'leather' ? 'leather' : 'grain',
       t.style === 'inlay' ? 0.55 : 0.35,
       ts,
       0,
@@ -284,7 +284,7 @@ function createBoard(canvas) {
       g.fillRect(x0, G.y0, 6, G.y1 - G.y0);
       overlay(
         g,
-        t.style === 'inlay' ? 'wood' : t.style === 'cork' ? 'cork' : 'grain',
+        ['inlay', 'timber'].includes(t.style) ? 'wood' : t.style === 'cork' ? 'cork' : 'grain',
         t.style === 'inlay' ? 0.5 : 0.3,
         ts,
         x0,
@@ -453,7 +453,16 @@ function createBoard(canvas) {
         if (r > 1.03) continue;
         const wx = fbm(dx * 1.5 + sx, dy * 1.5 + sy) * 3.2,
           n = Math.sin((dx * 1.1 + dy * 2.3 + wx * 1.7 + sx) * 3.1) * 0.5 + 0.5,
-          m = Math.pow(n, 3) * 0.75;
+          m =
+            col.material === 'stone'
+              ? Math.random() * 0.22
+              : col.material === 'marble'
+                ? Math.pow(n, 12) * 0.72
+                : col.material === 'shell'
+                  ? 0.35 + 0.25 * Math.sin(10 * r + wx * 5)
+                  : col.material === 'resin'
+                    ? 0.48 * r * r + 0.22 * n
+                    : Math.pow(n, 3) * 0.75;
         let l = 1,
           spec = 0;
         const nl = -dx * 0.55 - dy * 0.83;
@@ -470,10 +479,16 @@ function createBoard(canvas) {
           q = r > 0.9 ? (r - 0.9) * 3 : 0;
         for (let i = 0; i < 3; i++) {
           let v = A[i] + (V[i] - A[i]) * m;
+          if (col.material === 'shell') v += 16 * Math.sin(6 * wx + 4 * r + i * 2);
+          if (col.material === 'resin')
+            v += Math.max(0, nl) ** 5 * 75 + 22 * Math.exp(-((r - 0.78) ** 2) / 0.002);
+          if (['jade', 'ruby', 'royal'].includes(col.material) && r > 0.74 && r < 0.79)
+            v = [252, 201, 103][i];
           v += (D[i] - v) * q;
           im.data[k + i] = Math.max(0, Math.min(255, v * l + spec * 255));
         }
-        im.data[k + 3] = Math.max(0, Math.min(1, (1 - r) * R + 0.5)) * 255;
+        im.data[k + 3] =
+          Math.max(0, Math.min(1, (1 - r) * R + 0.5)) * (col.material === 'resin' ? 207 + 42 * r : 255);
       }
     g.putImageData(im, 0, 0);
     return c;
@@ -698,38 +713,109 @@ function createBoard(canvas) {
     }));
     B.dirty();
   };
-  B.rollDice = async (vals, pl) => {
-    B.setDice(vals, pl);
-    const n = vals.length,
-      sp = B.speed;
-    if (sp > 8) return;
-    const ds = B.dice;
-    ds.forEach((d, i) => {
-      const r = Math.random,
-        side = pl === B.view ? 1 : -1,
-        end = dicePlace(i, n, pl);
-      d.fin = d.M;
-      const ax = [r() - 0.5, r() - 0.5, (r() - 0.5) * 0.4],
-        turns = 5 + r() * 4;
-      const from = [end[0] + (r() * 2 + 1.5) * (i % 2 ? 1 : -1) * 0.6, end[1] + side * (G.half * 0.9)];
-      d.anim = (t) => {
-        const e = 1 - Math.pow(1 - t, 2.6);
-        d.x = from[0] + (end[0] - from[0]) * e;
-        d.y = from[1] + (end[1] - from[1]) * e;
-        d.lift = Math.abs(Math.sin(e * 3.14 * 2.5)) * (1 - e) * 1.2;
-        d.M = mul(axis(...ax, turns * (1 - e)), d.fin);
+  // Fixed time steps keep bounces and collisions independent of display refresh rate.
+  // The throw only animates the already rolled values. It never decides the result.
+  B.tumble = async (targets, opening = false) => {
+    const ds = B.dice,
+      diameter = ds.length > 2 ? 0.96 : 1.12;
+    const bodies = ds.map((d, i) => {
+      const [x, y] = targets[i],
+        side = d.pl === B.view ? 1 : -1;
+      const span = ds.length === 2 ? 1.25 : 0.38;
+      const offset = (i % 2 ? 1 : -1) * span;
+      return {
+        d,
+        fin: d.M,
+        axis: [0.6 + Math.random(), Math.random() - 0.5, Math.random() * 0.35],
+        tx: x,
+        ty: y,
+        x: x + offset,
+        y: y + side * G.half * 0.78,
+        z: 0.18,
+        vx: -offset * 4.6,
+        vy: -side * G.half * 2.7,
+        vz: 5 + Math.random() * 1.5,
+        spin: 11 + Math.random() * 5,
       };
     });
-    await tween(620 / sp, (t) => ds.forEach((d) => d.anim(t)));
-    ds.forEach((d) => {
-      d.M = d.fin;
-      d.lift = 0;
-      delete d.x;
-      delete d.anim;
+    const dt = 1 / 144;
+    let frame = 0,
+      lastSound = -30;
+    function step() {
+      let impact = 0;
+      for (const p of bodies) {
+        p.vz -= 36 * dt;
+        p.z += p.vz * dt;
+        if (p.z < 0) {
+          impact = Math.max(impact, -p.vz);
+          p.z = 0;
+          p.vz = p.vz < -0.65 ? -p.vz * 0.41 : 0;
+        }
+        const damp = Math.exp(-dt * (p.z === 0 ? 6 : 2.7));
+        p.vx *= damp;
+        p.vy *= damp;
+        p.x += dt * p.vx;
+        p.y += dt * p.vy;
+      }
+      for (let i = 0; i < bodies.length; i++)
+        for (let j = 0; j < i; j++) {
+          const a = bodies[i],
+            b = bodies[j],
+            dx = a.x - b.x,
+            dy = a.y - b.y,
+            dist = Math.hypot(dx, dy) || 0.001;
+          if (dist >= diameter || Math.abs(a.z - b.z) > 0.95) continue;
+          const nx = dx / dist,
+            ny = dy / dist,
+            push = (diameter - dist) / 2;
+          a.x += push * nx;
+          a.y += push * ny;
+          b.x -= push * nx;
+          b.y -= push * ny;
+          const approach = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+          if (approach > 0) {
+            impact = Math.max(impact, approach);
+            const impulse = 0.81 * approach;
+            a.vx += nx * impulse;
+            a.vy += ny * impulse;
+            b.vx -= nx * impulse;
+            b.vy -= ny * impulse;
+          }
+        }
+      if (impact > 1.3 && frame - lastSound > 12 && B.speed < 5) {
+        lastSound = frame;
+        B.onBounce?.(impact);
+      }
+    }
+    await tween((opening ? 680 : 760) / B.speed, (t) => {
+      while (frame < Math.round(108 * t)) {
+        step();
+        frame++;
+      }
+      const settle = Math.max(0, (t - 0.38) / 0.62),
+        blend = settle * settle * (3 - 2 * settle);
+      for (const p of bodies) {
+        const d = p.d;
+        d.x = p.x + (p.tx - p.x) * blend;
+        d.y = p.y + (p.ty - p.y) * blend;
+        d.lift = p.z * (1 - blend);
+        d.M = mul(axis(...p.axis, p.spin * (1 - t) ** 2), p.fin);
+      }
     });
+    for (const { d, fin } of bodies) {
+      d.M = fin;
+      d.lift = 0;
+      if (!opening) {
+        delete d.x;
+        delete d.y;
+      }
+    }
     B.dirty();
   };
-
+  B.rollDice = async (vals, pl) => {
+    B.setDice(vals, pl);
+    await B.tumble(vals.map((_, i) => dicePlace(i, vals.length, pl)));
+  };
   function drawCube() {
     if (!B.cube) return;
     const c = B.cube,
@@ -1049,8 +1135,10 @@ function createBoard(canvas) {
     B.dirty();
   };
   // Pieces tumbling down the board after a match win
-  B.rain = (pl) => {
-    const n = 22,
+  B.rain = (pl, kind) => {
+    const big = kind === 'backgammon',
+      double = kind === 'gammon';
+    const n = big ? 42 : double ? 30 : 18,
       w = B.w,
       h = B.h,
       d = Array.from({ length: n }, (_, i) => ({
@@ -1062,7 +1150,7 @@ function createBoard(canvas) {
         lift: 0.8,
         vx: (Math.random() - 0.5) * w * 0.5,
         t0: Math.random() * 0.45,
-        x0: Math.random() * w,
+        x0: big ? w * 0.5 : double ? w * (i % 2 ? 0.2 : 0.8) : Math.random() * w,
       }));
     B.fly = d;
     return tween(2600, (t) => {
@@ -1076,11 +1164,17 @@ function createBoard(canvas) {
           const b = Math.min(1, (k - 1) / 0.7);
           y = fl - 4 * b * (1 - b) * h * 0.22;
         }
+        if (big) {
+          const angle = f.v * 2.4;
+          f.x = w / 2 + Math.cos(angle) * w * 0.46 * Math.sin(u * Math.PI * 0.73);
+          f.y = h * 0.48 + Math.sin(angle) * h * 0.41 * Math.sin(u * Math.PI * 0.73) + h * 0.55 * u * u;
+          continue;
+        }
         f.y = y;
         f.x = Math.max(12, Math.min(w - 12, f.x0 + f.vx * u));
         f.lift = Math.max(0, 1 - y / fl) * 0.9;
       }
-      if (t >= 1) B.fly = [];
+      if (t >= 1 && B.fly === d) B.fly = [];
     });
   };
   B.clear = () => {
