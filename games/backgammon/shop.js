@@ -93,6 +93,7 @@ function saveLocker(next) {
     }
     localStorage.setItem(prefix + 'locker', JSON.stringify(next));
     locker = next;
+    globalThis.bgSync?.('locker');
     return true;
   } catch {
     toast('Storage full or unavailable. Nothing was charged.');
@@ -111,7 +112,12 @@ function wallet() {
     .map(([label]) => label);
   if (awards.length && !saveLocker({ ...locker, awards: locker.awards.concat(awards) })) awards.length = 0;
   const spent = locker.owned.reduce((sum, id) => sum + byID(id).price, 0);
-  return { wins, spent, balance: gift + wins * winValue + locker.awards.length * badgeValue - spent, awards };
+  return {
+    wins,
+    spent,
+    balance: gift + (locker.rankedCoins || 0) + wins * winValue + locker.awards.length * badgeValue - spent,
+    awards,
+  };
 }
 function coins(n) {
   return `<span class="coins"><i aria-hidden="true">✦</i>${n}<span class="coinWord"> coins</span></span>`;
@@ -152,8 +158,8 @@ function shop(tab = shopTab) {
   page(
     `<div class="shopHeading"><h1>Shop</h1>${coins(balance)}</div>
  <details class="earn"><summary>How to earn coins</summary>
- <p>Start with ${gift} coins. Earn ${winValue} per computer match win and ${badgeValue} for each new achievement. Rewards are automatic, including earlier results.</p>
- <p>${wins} wins · ${locker.awards.length} achievements · ${spent} coins spent</p>
+ <p>Start with ${gift} coins. Earn ${winValue} per computer match win and ${badgeValue} for each new achievement. Ranked wins also earn 25 coins after ten turns or a bear-off.</p>
+ <p>${wins} computer wins · ${locker.rankedCoins || 0} ranked coins · ${locker.awards.length} achievements · ${spent} coins spent</p>
  <button class="txt" data-a="awards">View achievements</button></details>
  <div class="shopTabs">${[...Object.keys(types), 'Owned'].map((k) => `<button data-a="filterShop" aria-pressed="${tab === k}" data-id="${k}">${k}</button>`).join('')}</div>
  <div class="goods">${items.map((i) => `<button class="item" data-a="inspect" data-id="${i.id}"><div class="product ${i.group}" id="sku-${i.id}"></div><div class="price"><b>${i.name}</b>${owned(i.id) ? `<small>${equipped(i) ? 'Equipped' : 'Owned'}</small>` : coins(i.price)}</div><p>${i.detail}</p></button>`).join('')}</div>

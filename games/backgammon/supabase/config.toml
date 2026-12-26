@@ -1,0 +1,6 @@
+project_id = "backgammon"
+[auth]
+site_url = "https://ggottlieb.com/games/backgammon/"
+additional_redirect_urls = ["https://ggottlieb.com/games/backgammon/"]
+[functions.backgammon]
+verify_jwt = false

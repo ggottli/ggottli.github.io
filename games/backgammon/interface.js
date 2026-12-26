@@ -143,6 +143,7 @@ function plates(names, pos, score, turn, subs) {
   }
 }
 function paintPlates() {
+  if (mode === 'online' && M && L) return plates(M.names, L.pos, null, L.turn);
   if (mode === 'play' && M && L)
     plates(M.names, L.pos, M.score, L.phase === 'over' ? -1 : L.turn, [
       S.tutor && L.phase !== 'open' && L.phase !== 'over' ? plan(E, p52(0, L.pos))[0] : null,
@@ -515,6 +516,7 @@ function miniBoard(el, pos, w, h, o) {
   return b;
 }
 function home() {
+  onlineClub?.leave();
   if (mode === 'postal' && location.hash.startsWith('#turn='))
     history.replaceState(null, '', location.pathname + location.search);
   token++;
@@ -528,7 +530,7 @@ function home() {
   const due = DB.deck.filter((d) => d.due <= Date.now()).length;
   show('home');
   $('#home').innerHTML =
-    `<div class="hero"><canvas id="hc"></canvas></div><div class="homein"><div class="brand"><h1>Backgammon</h1><button class="profilebtn" data-a="profile" aria-label="Player profile">${playerPicture()}<span>${esc(S.names[0])}</span></button></div><div class="menu">${s ? `<button class="btn pri wide" data-a="resume">Continue<small>${esc(s.M.names[1])}, ${s.M.score[0]} to ${s.M.score[1]}</small></button>` : ''}<button class="btn ${s ? '' : 'pri'} wide" data-a="cpu">Play the computer<small>${esc(OPP[S.lastOpp].name)}, ${OPP[S.lastOpp].rank.toLowerCase()}</small></button>${daily().last === dayKey() ? '' : `<button class="btn wide" data-a="dr" data-k="daily">Position of the day<small>${daily().run ? daily().run + ' day streak' : 'New today'}</small></button>`}<button class="btn" data-a="local">Two players</button><button class="btn" data-a="practice">Practice${due ? ` (${due})` : ''}</button><button class="btn" data-a="career">Career</button><button class="btn" data-a="postal">Play by link</button><button class="btn wide boutique" data-a="shop"><span>Shop</span>${coins(wallet().balance)}</button></div><div class="links"><button data-a="learn">Learn</button><button data-a="stats">Statistics</button><button data-a="settings">Settings</button></div></div>`;
+    `<div class="hero"><canvas id="hc"></canvas></div><div class="homein"><div class="brand"><h1>Backgammon</h1><button class="profilebtn" data-a="profile" aria-label="Player profile">${playerPicture()}<span>${esc(S.names[0])}</span></button></div><div class="menu">${s ? `<button class="btn pri wide" data-a="resume">Continue<small>${esc(s.M.names[1])}, ${s.M.score[0]} to ${s.M.score[1]}</small></button>` : ''}<button class="btn ${s ? '' : 'pri'} wide" data-a="cpu">Play the computer<small>${esc(OPP[S.lastOpp].name)}, ${OPP[S.lastOpp].rank.toLowerCase()}</small></button>${daily().last === dayKey() ? '' : `<button class="btn wide" data-a="dr" data-k="daily">Position of the day<small>${daily().run ? daily().run + ' day streak' : 'New today'}</small></button>`}<button class="btn" data-a="local">Two players</button><button class="btn" data-a="practice">Practice${due ? ` (${due})` : ''}</button><button class="btn" data-a="career">Career</button><button class="btn" data-a="postal">Play by link</button>${onlineClub ? '<button class="btn wide" data-a="online">Online club<small>Account · Multiplayer · Rankings</small></button>' : ''}<button class="btn wide boutique" data-a="shop"><span>Shop</span>${coins(wallet().balance)}</button></div><div class="links"><button data-a="learn">Learn</button><button data-a="stats">Statistics</button><button data-a="settings">Settings</button></div></div>`;
   const hr = $('.hero').getBoundingClientRect(),
     z = Math.max(hr.width * (wide() ? 1.02 : 1.35), hr.height * 1.25);
   applyTheme();

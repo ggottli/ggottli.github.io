@@ -44,3 +44,30 @@ Player and study features
 - Profile pictures, purchases and awards stay in this browser. Profile
   backups include the saved portrait or cropped photo. Keep backups private.
 - Run node tests/shop.cjs to check profiles, rewards and purchases.
+
+Online club
+- The game remains a static site. The hosted project uses Supabase Auth,
+  Postgres, Realtime, Storage and one Edge Function. Only cloud-config.js
+  holds the public project URL and publishable key. A null configuration
+  hides online play. Never put database credentials in the site.
+- Run node tools/connect.mjs in a terminal signed into the Supabase CLI
+  for Gottlieb Software. It targets the Backgammon project, pushes migrations,
+  sets the auth redirect, deploys the function and updates the browser cache.
+  Configure custom SMTP in Supabase Auth for public email delivery.
+- The function verifies bearer tokens with Auth before any privileged action.
+  The database checks turn revisions and applies ranked results atomically.
+  After engine changes run node tools/rules.mjs to regenerate shared rules.
+- Sign in from Online club. First sync is opt-in. A newer cloud save requires
+  a choice before replacing local data. Download the local copy if needed.
+  Offline guest and computer achievements are self-reported. Ranked wins,
+  ratings and competitive dice are controlled by the server.
+- Ranked games use one-point play, a starting Elo of 1200 and K=32.
+  Opening ties reroll. Only completed turns are submitted. Private games
+  use a single-use invitation. Realtime updates have a 12-second polling
+  fallback. Closing a tab keeps unfinished games available.
+- With Node 26, run npm ci --prefix tests and npm test --prefix tests.
+  Install Chromium with tests/node_modules/.bin/playwright-core install chromium.
+  With the local server running, set GAME_URL=http://127.0.0.1:8073/ and
+  run npm run browser --prefix tests. Cloud tests use local PostgreSQL
+  and simulated network responses. Run node tests/hosted.mjs separately
+  for public configuration and anonymous-access checks after deployment.

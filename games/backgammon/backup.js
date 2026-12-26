@@ -90,7 +90,12 @@ function validateBackup(d) {
   const s = d.settings;
   if (d.locker != null) {
     check(validLocker(d.locker));
-    const total = gift + winCount(d.matches) * winValue + d.locker.awards.length * badgeValue;
+    check(d.locker.rankedCoins == null || count(d.locker.rankedCoins));
+    const total =
+      gift +
+      (d.locker.rankedCoins || 0) +
+      winCount(d.matches) * winValue +
+      d.locker.awards.length * badgeValue;
     check(d.locker.owned.reduce((cost, id) => cost + byID(id).price, 0) <= total);
   }
   for (const [key, group] of Object.entries({ theme: 'Boards', pieces: 'Checkers', dieStyle: 'Dice' })) {
@@ -228,4 +233,5 @@ function restoreBackup(d) {
   Object.assign(S, values.settings);
   DB.list = d.matches;
   DB.deck = d.deck;
+  globalThis.bgSync?.('matches');
 }

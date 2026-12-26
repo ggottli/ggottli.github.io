@@ -1,4 +1,6 @@
+globalThis.bgSync = onlineClub?.changed;
 const TAP = {
+  online: () => onlineClub.lobby(),
   shop: () => {
     shopReturn = home;
     shop();
@@ -71,6 +73,18 @@ const TAP = {
     } else home();
   },
   gmenu: () => {
+    if (mode === 'online')
+      return sheet(
+        '<h2>Online game</h2><p>You can come back to this game at any time. Only submitted turns are saved.</p><div class="stack"><button class="btn pri" data-act="stay">Continue</button><button class="btn" data-act="club">Online club</button>' +
+          (curActs.some((a) => a.id === 'done' || a.id === 'resignOnline')
+            ? '<button class="btn" data-act="resignOnline">Resign game</button>'
+            : '') +
+          '</div>',
+        (a) => {
+          closeSheet();
+          if (a !== 'stay') onlineClub.act(a);
+        },
+      );
     if (mode === 'play') gameMenu();
     else settings();
   },
@@ -135,6 +149,8 @@ const TAP = {
       '<h2>Erase this profile’s progress?</h2><p class="soft">This removes the current player’s picture, coins, purchases, matches, practice and settings.</p><div class="stack"><button class="btn acc" data-act="go">Erase all</button><button class="btn" style="background:var(--panel2)" data-act="no">Cancel</button></div>',
       (a) => {
         if (a === 'go') {
+          store.del('binding');
+          store.del('dirty');
           for (const k of ['settings', 'matches', 'deck', 'live', 'drill', 'daily', 'training', 'locker'])
             store.del(k);
           locker = emptyLocker();
@@ -165,6 +181,7 @@ async function copy(t, ok) {
   }
 }
 function onAct(a) {
+  if (mode === 'online' && ['club', 'resignOnline'].includes(a)) return onlineClub.act(a);
   if (a === 'exitLink') return home();
   if (a === 'cancelPick' && U && !U.busy && !board.drag) return unselect();
   if (a === 'undo') return undo();
@@ -302,6 +319,7 @@ addEventListener('pagehide', () => {
 applyTheme();
 home();
 receiveLink();
+onlineClub?.start();
 document.fonts && document.fonts.ready.then(() => board.refresh());
 if (
   'serviceWorker' in navigator &&

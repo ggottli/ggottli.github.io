@@ -25,6 +25,7 @@ const store = {
     mem[k] = v;
     try {
       localStorage.setItem(prefix + k, JSON.stringify(v));
+      globalThis.bgSync?.(k);
       return true;
     } catch (e) {
       return false;
@@ -34,6 +35,7 @@ const store = {
     delete mem[k];
     try {
       localStorage.removeItem(prefix + k);
+      globalThis.bgSync?.(k);
     } catch (e) {}
   },
 };
@@ -832,7 +834,7 @@ function refreshPlay() {
     saveLive();
   }
   const done = !U.legal.length;
-  if (done && !S.confirm && mode !== 'lesson' && mode !== 'postal') {
+  if (done && !S.confirm && mode !== 'lesson' && mode !== 'postal' && mode !== 'online') {
     return commitPlay();
   }
   playControls();
@@ -841,7 +843,12 @@ function playControls() {
   const done = !U.legal.length;
   acts([
     board.sel ? { id: 'cancelPick', label: 'Cancel' } : { id: 'undo', label: 'Undo', off: !U.stack.length },
-    { id: 'hint', label: 'Hint', hide: mode === 'drill' || mode === 'lesson', off: done },
+    {
+      id: 'hint',
+      label: 'Hint',
+      hide: mode === 'online' || mode === 'drill' || mode === 'lesson',
+      off: done,
+    },
     { id: 'done', label: 'Done', pri: 1, off: !done },
   ]);
   if (board.sel && mode !== 'lesson') return say('Ring to move · Checker to switch');
@@ -866,7 +873,7 @@ function commitPlay() {
   board.arrows = [];
   closePanel();
   board.dirty();
-  u.res(u.stack.map((s) => s.m));
+  u.res(u.stack.map((s) => (mode === 'online' ? [s.m[0], s.m[1], s.die] : s.m)));
 }
 function chains(from) {
   // every square one checker can reach, with the steps to get there
