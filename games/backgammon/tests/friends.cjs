@@ -21,11 +21,28 @@ const { chromium } = require('playwright-core'),
     const link = await a.inputValue('#inviteURL');
     await b.goto(link);
     await Promise.all([a, b].map((p) => p.waitForSelector('#game.on')));
-    const [p, q] = (await a.evaluate(() => !!U)) ? [a, b] : [b, a];
+    const [p, q] = (await a.evaluate(() => wait?.kind === 'onlineRoll')) ? [a, b] : [b, a];
+    for (const page of [p, q]) assert.equal(await page.evaluate(() => board.dice.length), 0);
+    await p.click('[data-act=roll]');
+    await p.waitForFunction(() => !!U);
+    await q.waitForFunction(() => board.dice.length > 0);
+    await q.evaluate(() => {
+      window.stepsSeen = 0;
+      const step = board.step;
+      board.step = (...args) => {
+        stepsSeen++;
+        return step(...args);
+      };
+    });
     await p.evaluate(async () => {
       while (U.legal.length) await doSteps([U.legal[0]]);
     });
     await p.click('[data-act=done]');
+    await q.waitForSelector('[data-act=roll]');
+    assert(
+      await q.evaluate(() => !U && stepsSeen === store.get('friend').game.moves.length && stepsSeen > 0),
+    );
+    await q.click('[data-act=roll]');
     await q.waitForFunction(() => !!U);
     assert.deepEqual(
       await p.evaluate(() => store.get('friend').game),

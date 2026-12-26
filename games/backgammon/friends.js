@@ -21,7 +21,13 @@ const friendTable = (() => {
     const save = () => store.set('friend', state);
     save();
     const tell = () =>
-      ch.send({ type: 'broadcast', event: 'table', payload: { seat, game: state.game } }).catch(() => {});
+      ch
+        .send({
+          type: 'broadcast',
+          event: 'table',
+          payload: { seat, game: state.game, rolled: session.rolled },
+        })
+        .catch(() => {});
     const check = (g) =>
       g &&
       Number.isSafeInteger(g.n) &&
@@ -31,45 +37,41 @@ const friendTable = (() => {
       Array.isArray(g.dice) &&
       g.dice.length === 2 &&
       g.dice.every((x) => Number.isInteger(x) && x >= 1 && x <= 6);
-    function play() {
+    function play(previous) {
       const g = state.game;
       save();
-      const pos = seat ? [g.pos[1], g.pos[0]] : g.pos;
-      const tk = trainingBoard(
-        'online',
-        pos.map((a) => a.slice()),
-        'Friendly',
-      );
-      const mine = seat === g.turn;
-      L.turn = mine ? 0 : 1;
-      plates(M.names, pos, null, L.turn);
-      if (g.winner != null) {
-        say(g.winner === seat ? 'You won!' : 'Your friend won');
-        acts([{ id: 'club', label: 'Online club', pri: 1 }]);
-        return;
-      }
-      if (!mine) {
-        board.setDice(g.dice, 1);
-        say('Your friend’s turn');
-        acts([
-          { id: 'club', label: 'Online club' },
-          { id: 'resignOnline', label: 'Resign' },
-        ]);
-        return;
-      }
-      humanPlay(0, L.pos, g.dice).then((moves) => {
-        if (active !== session || tk !== token || state.game !== g) return;
-        state.game = {
-          n: g.n + 1,
-          turn: 1 - seat,
-          pos: seat ? [L.pos[1], L.pos[0]] : L.pos,
-          moves,
-          dice: [die(), die()],
-          winner: L.pos[0][0] === 15 ? seat : null,
-        };
-        play();
-        tell();
-      });
+      const view = (pos) => (seat ? [pos[1], pos[0]] : pos);
+      const replay =
+        previous && !g.resigned ? { pos: view(previous.pos), dice: previous.dice, moves: g.moves } : null;
+      onlineTurns
+        .show({
+          id,
+          rev: g.n,
+          pos: view(g.pos),
+          title: 'Friendly',
+          mine: seat === g.turn,
+          dice: g.dice,
+          result: g.winner == null ? null : g.winner === seat ? 'You won!' : 'Your friend won',
+          replay,
+          announce: () => {
+            session.rolled = g.n;
+            tell();
+          },
+          submit: (moves) => {
+            if (active !== session || state.game !== g) return;
+            state.game = {
+              n: g.n + 1,
+              turn: 1 - seat,
+              pos: seat ? [L.pos[1], L.pos[0]] : L.pos,
+              moves,
+              dice: [die(), die()],
+              winner: L.pos[0][0] === 15 ? seat : null,
+            };
+            play();
+            tell();
+          },
+        })
+        .catch((e) => toast(e.message));
     }
     session.resign = () => {
       const g = state.game;
@@ -93,6 +95,7 @@ const friendTable = (() => {
         tell();
         return;
       }
+      if (g && next?.n === g.n && payload.rolled === g.n && g.turn !== seat) onlineTurns.signal(id, g.n);
       if (g && (!next || next.n < g.n)) {
         tell();
         return;
@@ -123,7 +126,7 @@ const friendTable = (() => {
         }
       }
       state.game = next;
-      play();
+      play(g);
     }
     page(
       `<h1>Friendly game</h1><div class="velvet"><div class="clubDice"><i>⚄</i><i>⚂</i></div><small>LIVE · UNRATED</small><h2>${seat ? 'Joining your friend' : 'Invite a friend'}</h2><p id="friendStatus">Connecting…</p></div><div class="stack">${seat ? '' : `<input readonly class="t" id="inviteURL" aria-label="Invitation" value="${esc(link)}"><button class="btn pri" data-net="copy">Copy invitation</button>${navigator.share ? '<button class="btn" id="shareFriend">Share link</button>' : ''}`}<p class="soft">Keep this table open. Anyone with the link can play. Return on this browser from Online club.</p></div>`,

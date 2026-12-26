@@ -74,6 +74,17 @@ const assert = require('node:assert/strict');
           board.dice.some((d, i) => d.lift || d.v !== vals[i] || d.x !== undefined)
         )
           throw Error('tumble');
+        if (frames[0].length !== 2 || board.dice.length !== vals.length) throw Error('wrong dice count');
+        if (vals.length === 4) {
+          const firstFour = frames.findIndex((f) => f.length === 4);
+          if (
+            firstFour < 1 ||
+            frames[firstFour - 1].some((d) => d[2]) ||
+            !frames.slice(0, firstFour).some((f) => f[0][0] === undefined) ||
+            !frames.some((f) => f.length === 4 && typeof f[0][0] === 'number')
+          )
+            throw Error('doubles must land as two, then split');
+        }
       }
     });
     await p.emulateMedia({ reducedMotion: 'reduce' });

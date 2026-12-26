@@ -35,6 +35,7 @@ const assert = require('node:assert/strict');
             p = u.pathname.split('/').pop(),
             body = req.postDataJSON();
           let json;
+          if (p === 'broadcast') json = {};
           if (p === 'logout') json = {};
           if (p === 'token' || p === 'signup')
             json = {
@@ -98,13 +99,20 @@ const assert = require('node:assert/strict');
     await b.waitForSelector('#game.on');
     await a.waitForSelector('#game.on', { timeout: 16000 });
     const [p, q] = game.turn_id === 'alice' ? [a, b] : [b, a];
+    await p.waitForSelector('[data-act=roll]');
+    assert.equal(await p.evaluate(() => board.dice.length), 0);
+    await p.click('[data-act=roll]');
     await p.waitForFunction(() => !!U);
     assert.equal(await p.locator('[data-act=hint]').count(), 0);
     await p.evaluate(async () => {
       while (U.legal.length) await doSteps([U.legal[0]]);
     });
     await p.click('[data-act=done]');
-    await q.waitForFunction(() => !!U, null, { timeout: 18000 });
+    await q.waitForSelector('[data-act=roll]', { timeout: 18000 });
+    assert.equal(await q.evaluate(() => !!U), false);
+    assert(await q.evaluate(() => board.dice.every((d) => d.used) && board.last.length > 0));
+    await q.click('[data-act=roll]');
+    await q.waitForFunction(() => !!U);
     assert.equal(game.rev, 2);
     await q.reload();
     await q.waitForFunction(() => typeof accountID !== 'undefined' && accountID && store.get('elo'));

@@ -2,7 +2,7 @@
   "private": true,
   "scripts": {
     "test": "cd .. && node tests/rules.cjs && node tests/cloud.mjs && node tests/edge.mjs",
-    "browser": "cd .. && node tests/online.cjs && node tests/shop.cjs && node tests/interaction.cjs && node tests/presentation.cjs && node tests/club.cjs && node tests/browser.cjs"
+    "browser": "cd .. && node tests/turns.cjs && node tests/online.cjs && node tests/shop.cjs && node tests/interaction.cjs && node tests/presentation.cjs && node tests/club.cjs && node tests/browser.cjs"
   },
   "devDependencies": {
     "@electric-sql/pglite":"0.6.4",

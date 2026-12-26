@@ -729,12 +729,13 @@ function createBoard(canvas) {
     const s = n > 2 ? 1.18 : 1.45;
     return [cx + (i - (n - 1) / 2) * s, G.mid];
   }
+  const dieAngle = (i, v) => (((i * 37 + v * 11) % 30) - 15) / 60;
   B.setDice = (vals, pl) => {
     B.dice = vals.map((v, i) => ({
       v,
       pl,
       used: false,
-      M: mul(axis(0, 0, 1, (((i * 37 + v * 11) % 30) - 15) / 60), UP[v]),
+      M: mul(axis(0, 0, 1, dieAngle(i, v)), UP[v]),
     }));
     B.dirty();
   };
@@ -838,8 +839,38 @@ function createBoard(canvas) {
     B.dirty();
   };
   B.rollDice = async (vals, pl) => {
-    B.setDice(vals, pl);
-    await B.tumble(vals.map((_, i) => dicePlace(i, vals.length, pl)));
+    const pair = vals.slice(0, 2);
+    B.setDice(pair, pl);
+    const thrown = B.dice;
+    await B.tumble(pair.map((_, i) => dicePlace(i, 2, pl)));
+    if (pair[0] !== pair[1] || B.dice !== thrown) return;
+    // Hold the settled pair for a beat before fanning each die into two.
+    await tween(155 / B.speed, () => {});
+    if (B.dice !== thrown) return;
+    B.setDice(Array(4).fill(pair[0]), pl);
+    const four = B.dice;
+    const paths = four.map((d, i) => ({
+      from: dicePlace(i >> 1, 2, pl)[0],
+      to: dicePlace(i, 4, pl)[0],
+      start: dieAngle(i >> 1, d.v),
+      end: dieAngle(i, d.v),
+    }));
+    await tween(300 / B.speed, (t) => {
+      const e = ease(t);
+      four.forEach((d, i) => {
+        const { from, to, start, end } = paths[i];
+        d.size = 1.08 - 0.16 * e;
+        d.x = from + (to - from) * e;
+        d.y = G.mid;
+        d.M = mul(axis(0, 0, 1, start + (end - start) * e), UP[d.v]);
+      });
+    });
+    for (const d of four) {
+      delete d.x;
+      delete d.y;
+      delete d.size;
+    }
+    B.dirty();
   };
   function drawCube() {
     if (!B.cube) return;
@@ -1038,7 +1069,7 @@ function createBoard(canvas) {
     B.dice.forEach((d, i) => {
       const e = dicePlace(i, B.dice.length, d.pl),
         [x, y] = d.x !== undefined ? T(d.x, d.y) : T(e[0], e[1]);
-      const s = u * (B.dice.length > 2 ? 0.92 : 1.08);
+      const s = u * (d.size ?? (B.dice.length > 2 ? 0.92 : 1.08));
       if (d.lift) die(x, y - d.lift * u, d.v, d.M, s * (1 + d.lift * 0.15), d.pl, d.used, d.lift);
       else die(x, y, d.v, d.M, s, d.pl, d.used, 0);
     });
@@ -1111,7 +1142,9 @@ function createBoard(canvas) {
   B.tween = tween;
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   // Animate one step. after: absolute position [[...],[...]] once it is done
+  let generation = 0;
   B.step = async (pl, from, to, hit, after, fromXY) => {
+    const started = generation;
     const cntF = B.pos[pl][from],
       a = fromXY || T(...spot(pl, from, cntF - 1, cntF)),
       ct = after[pl][to],
@@ -1127,6 +1160,7 @@ function createBoard(canvas) {
         f.y = a[1] + (b[1] - a[1]) * e;
         f.lift = Math.sin(t * Math.PI) * 0.9;
       });
+    if (started !== generation) return;
     const op = 1 - pl;
     let g;
     if (hit) {
@@ -1154,6 +1188,7 @@ function createBoard(canvas) {
           g.y = g.s[1] + (g.e[1] - g.s[1]) * e;
           g.lift = Math.sin(t * Math.PI) * 1.4;
         });
+      if (started !== generation) return;
       B.fly = [];
       B.hide = [];
     }
@@ -1203,6 +1238,7 @@ function createBoard(canvas) {
     });
   };
   B.clear = () => {
+    generation++;
     B.sel = null;
     B.dests = [];
     B.movable = [];

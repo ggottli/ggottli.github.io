@@ -211,7 +211,11 @@ const onlineClub = (() => {
     });
   }
   function watch(k, fn) {
-    channel = db.channel('games-' + k);
+    channel = db.channel(view === 'lobby' ? 'games-' + k : 'roll-' + view);
+    if (view !== 'lobby')
+      channel.on('broadcast', { event: 'rolling' }, ({ payload }) => {
+        if (k === serial) onlineTurns.signal(view, payload?.rev);
+      });
     for (const col of ['host', 'guest'])
       channel.on(
         'postgres_changes',
@@ -264,20 +268,28 @@ const onlineClub = (() => {
       );
       if (k !== serial) return;
       const pos = unp(g.state.pos, seat);
-      const tk = trainingBoard('online', pos, g.ranked ? 'Ranked' : 'Private');
-      M.names = ['You', rival.nickname];
-      L.turn = mine ? 0 : 1;
-      if (last?.state && last.rev + 1 === g.rev && last.turn_id !== me.id && g.state.moves?.length) {
-        L.pos = unp(last.state.pos, seat);
-        showPos();
-        board.setDice(last.state.dice, 1);
-        await playMoves(1, g.state.moves, last.state.dice);
-        if (tk !== token || k !== serial) return;
+      let replay = null;
+      if (
+        (mine || (g.winner && g.winner !== me.id)) &&
+        !g.state.resigned &&
+        Array.isArray(g.state.moves) &&
+        store.get('roll.' + g.id, null) !== g.rev
+      ) {
+        // A player may have missed a turn while the tab was closed.
+        let previous = last?.rev === g.rev - 1 ? last.state : null;
+        if (!previous) {
+          const { data } = await db
+            .from('bg_events')
+            .select('event')
+            .eq('game', g.id)
+            .eq('rev', g.rev - 1)
+            .maybeSingle();
+          if (k !== serial) return;
+          previous = data?.event;
+        }
+        if (previous) replay = { pos: unp(previous.pos, seat), dice: previous.dice, moves: g.state.moves };
       }
       last = g;
-      L.pos = pos;
-      showPos();
-      plates(M.names, pos, null, L.turn);
       if (g.winner) {
         if (g.ranked) {
           read(db.from('bg_profiles').select('rating,wins,losses').eq('id', me.id).single())
@@ -285,31 +297,34 @@ const onlineClub = (() => {
             .catch(message);
           if (g.winner === me.id) rewards().catch(message);
         }
-        say((g.winner === me.id ? 'You won' : 'You lost') + (g.state.resigned ? ' · Resignation' : ''));
-        acts([{ id: 'club', label: 'Online club', pri: 1 }]);
-        return;
       }
-      if (mine) {
-        humanPlay(0, pos, g.state.dice).then(async (moves) => {
-          if (k !== serial || tk !== token) return;
-          acts([]);
-          say('Submitting turn…');
-          try {
-            await send('move', g.id, g.rev, moves);
-          } catch (e) {
-            message(e);
-            if (k === serial) last = null;
-          }
-          if (k === serial) refresh().catch(message);
-        });
-      } else {
-        board.setDice(g.state.dice, 1);
-        say(rival.nickname + ' to play');
-        acts([
-          { id: 'club', label: 'Online club' },
-          { id: 'resignOnline', label: 'Resign' },
-        ]);
-      }
+      onlineTurns
+        .show({
+          id: g.id,
+          rev: g.rev,
+          pos,
+          title: g.ranked ? 'Ranked' : 'Private',
+          mine,
+          dice: g.state.dice,
+          rival: rival.nickname,
+          replay,
+          result: g.winner
+            ? (g.winner === me.id ? 'You won' : 'You lost') + (g.state.resigned ? ' · Resignation' : '')
+            : null,
+          announce: () =>
+            channel?.send({ type: 'broadcast', event: 'rolling', payload: { rev: g.rev } }).catch(() => {}),
+          submit: async (moves) => {
+            if (k !== serial || last !== g) return;
+            try {
+              await send('move', g.id, g.rev, moves);
+            } catch (e) {
+              message(e);
+              if (k === serial && last === g) last = null;
+            }
+            if (k === serial) refresh().catch(message);
+          },
+        })
+        .catch(message);
     } finally {
       if (request === refreshing) refreshing = false;
     }

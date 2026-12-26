@@ -79,7 +79,7 @@ const TAP = {
     if (mode === 'online')
       return sheet(
         '<h2>Online game</h2><p>You can come back to this game at any time. Only submitted turns are saved.</p><div class="stack"><button class="btn pri" data-act="stay">Continue</button><button class="btn" data-act="club">Online club</button>' +
-          (curActs.some((a) => a.id === 'done' || a.id === 'resignOnline')
+          (curActs.some((a) => a.id === 'done' || a.id === 'roll' || a.id === 'resignOnline')
             ? '<button class="btn" data-act="resignOnline">Resign game</button>'
             : '') +
           '</div>',

@@ -604,7 +604,7 @@ async function loop() {
       acts([]);
       say(turnWords(p));
       snd.dice();
-      await board.rollDice(d[0] === d[1] ? [d[0], d[0], d[0], d[0]] : d, p);
+      await board.rollDice(d, p);
       if (!ok()) return;
     }
     if (L.phase === 'move') {
@@ -750,20 +750,23 @@ function showPos() {
   board.dirty();
 }
 async function playMoves(p, mv, d) {
-  let rest = d[0] === d[1] ? [d[0], d[0], d[0], d[0]] : d.slice();
+  const tk = token;
   const last = [];
   board.last = [];
   for (const m of mv) {
+    if (tk !== token) return;
     const q = E.applyStep(p52(p, L.pos), m[0], m[1]),
       after = unp(q.pos, p);
-    markDie(m[0] - m[1], m[1] === 0);
+    markDie(mode === 'online' ? m[2] : m[0] - m[1], m[1] === 0);
     await board.step(p, m[0], m[1], q.hit, after);
+    if (tk !== token) return;
     L.pos = after;
     last.push({ pl: p, p: m[1] });
     paintPlates();
     if (S.speed < 5) await sleep(70 / S.speed);
   }
-  board.last = isCPU(p) || M.mode === 'local' ? last : [];
+  if (tk !== token) return;
+  board.last = isCPU(p) || M.mode === 'local' || mode === 'online' ? last : [];
   board.dice.forEach((x) => (x.used = true));
   board.dirty();
 }
@@ -871,7 +874,9 @@ function playControls() {
     mode === 'lesson'
       ? guidePrompt()
       : done
-        ? 'Tap Done to finish'
+        ? mode === 'online' && !U.stack.length
+          ? 'No legal moves · Tap Done to pass'
+          : 'Tap Done to finish'
         : mode === 'drill'
           ? 'Find the best play'
           : `${turnWords(U.p)}: ${U.d[0]}-${U.d[1]}`,
@@ -1044,7 +1049,7 @@ cv.addEventListener('pointerup', (e) => {
   const z = board.at(dn.x, dn.y);
   if (mode === 'edit') return editTap(z);
   if (!U) {
-    if (wait?.kind === 'roll' && z.mid) answer('roll');
+    if ((wait?.kind === 'roll' || wait?.kind === 'onlineRoll') && z.mid) answer('roll');
     else if (wait?.kind === 'roll' && z.zone === 'cube' && canD(L.turn)) answer('double');
     return;
   }
