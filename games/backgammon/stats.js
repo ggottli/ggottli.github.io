@@ -13,7 +13,13 @@ function milestones() {
     c = m.win === 0 ? c + 1 : 0;
     bs = Math.max(bs, c);
   });
+  const paid = locker.awards;
   return [
+    ['First accurate practice play', T.right >= 1],
+    ['Solve ten positions', T.right >= 10],
+    ['Win against all six opponents', OPP.every((_, i) => w.some((m) => m.opp === i))],
+    ['First world tour win', season().city > 0],
+    ['Earn a promotion', season().tier > 0 || season().crowns > 0],
     ['Tour champion', season().city === 6],
     ['Masters champion', season().crowns > 0],
     ['Five in a day', training().sets > 0],
@@ -29,13 +35,19 @@ function milestones() {
     ['Win a gammon', res((g) => g.kind === 'gammon' || g.kind === 'backgammon')],
     ['Win a match to 7 or more', w.some((m) => m.len >= 7)],
     ['Win five matches in a row', bs >= 5],
-    ['A match without a blunder', a.some((m) => P(m) && P(m).n >= 20 && !P(m).g[3])],
-    ['Rating under 10, no tutor', a.some((m) => P(m) && !m.tutor && P(m).n >= 20 && P(m).pr < 10)],
-    ['Rating under 5, no tutor', a.some((m) => P(m) && !m.tutor && P(m).n >= 20 && P(m).pr < 5)],
-    ['Win against the luck', w.some((m) => P(m) && P(m).lm < m.sum.P[1].lm - 0.1)],
+    ['A match without a blunder', a.some((m) => P(m) && !m.sum.left && P(m).n >= 20 && !P(m).g[3])],
+    [
+      'Rating under 10, no tutor',
+      a.some((m) => P(m) && !m.sum.left && !m.tutor && P(m).n >= 20 && P(m).pr < 10),
+    ],
+    [
+      'Rating under 5, no tutor',
+      a.some((m) => P(m) && !m.sum.left && !m.tutor && P(m).n >= 20 && P(m).pr < 5),
+    ],
+    ['Win against the luck', w.some((m) => P(m) && !m.sum.left && P(m).lm < m.sum.P[1].lm - 0.1)],
     ['Solve 50 positions', T.right >= 50],
     ['Seven days of the daily position', daily().best >= 7],
-  ];
+  ].map(([label, ok]) => [label, ok || paid.includes(label)]);
 }
 function stats() {
   const all = DB.list.filter((m) => m.mode === 'cpu'),

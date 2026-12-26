@@ -122,7 +122,7 @@ function paintAll() {
   paintLog();
 }
 function plateHTML(pl, o) {
-  const c = `${mode === 'play' && M?.mode === 'cpu' ? (pl ? portrait(M.opp, reaction()) : badge(S.avatar)) : `<img src="${faces[pl]}" alt="">`}<b>${esc(o.name)}</b>${o.sub ? `<span class="rank">${esc(o.sub)}</span>` : ''}<span class="sp"></span>${o.pips != null ? `<span class="pip">${o.pips} pips</span>` : ''}${o.score != null ? `<span class="sc">${o.score}</span>` : ''}`;
+  const c = `${mode === 'play' && M?.mode === 'cpu' ? (pl ? portrait(M.opp, reaction()) : playerPicture()) : `<img src="${faces[pl]}" alt="">`}<b>${esc(o.name)}</b>${o.sub ? `<span class="rank">${esc(o.sub)}</span>` : ''}<span class="sp"></span>${o.pips != null ? `<span class="pip">${o.pips} pips</span>` : ''}${o.score != null ? `<span class="sc">${o.score}</span>` : ''}`;
   return c;
 }
 function plates(names, pos, score, turn, subs) {
@@ -389,7 +389,7 @@ function showResult(over) {
     () => {
       if (tk !== token || !M) return;
       sheet(
-        `<h2>${esc(w)} ${verb} ${over && M.len > 1 ? 'the match' : 'the game'}</h2><p class="soft">${plural(l.pts, 'point')}${kind ? ', ' + kind : ''}. ${M.len > 1 ? `Score ${M.score[0]} to ${M.score[1]}, match to ${M.len}.` : ''}${!over && M.craw === 1 ? ' Next is the Crawford game: no doubling.' : ''}</p>${over && M.career ? careerResult(M) : ''}<div class="stack">${over ? '<button class="btn pri" data-act="review">Coach report & breakdown</button><button class="btn" style="background:var(--panel2)" data-act="again">' + (M.career ? 'Back to career' : 'Play again') + '</button><button class="btn" style="background:var(--panel2)" data-act="home">Main menu</button>' : '<button class="btn pri" data-act="next">Next game</button><button class="btn" style="background:var(--panel2)" data-act="review">Review so far</button>'}</div>`,
+        `<h2>${esc(w)} ${verb} ${over && M.len > 1 ? 'the match' : 'the game'}</h2><p class="soft">${plural(l.pts, 'point')}${kind ? ', ' + kind : ''}. ${M.len > 1 ? `Score ${M.score[0]} to ${M.score[1]}, match to ${M.len}.` : ''}${!over && M.craw === 1 ? ' Next is the Crawford game: no doubling.' : ''}</p>${over && M.career ? careerResult(M) : ''}${over ? prize(M) : ''}<div class="stack">${over ? '<button class="btn pri" data-act="review">Coach report & breakdown</button><button class="btn" style="background:var(--panel2)" data-act="again">' + (M.career ? 'Back to career' : 'Play again') + '</button><button class="btn" style="background:var(--panel2)" data-act="home">Main menu</button>' : '<button class="btn pri" data-act="next">Next game</button><button class="btn" style="background:var(--panel2)" data-act="review">Review so far</button>'}</div>`,
         (a) => {
           if (a === 'next') answer('next');
           if (a === 'review') review(M, !over);
@@ -500,7 +500,7 @@ const HEROPOS = [
 function miniBoard(el, pos, w, h, o) {
   const c = typeof el === 'string' ? $(el) : el;
   const b = createBoard(c);
-  b.theme = o && o.theme ? THEMES[o.theme] : styledTheme();
+  b.theme = o?.preview || (o?.theme ? THEMES[o.theme] : styledTheme());
   b.swap = S.swap;
   b.mode = (o && o.mode) || 'side';
   b.numbers = !(o && o.nonum);
@@ -528,7 +528,7 @@ function home() {
   const due = DB.deck.filter((d) => d.due <= Date.now()).length;
   show('home');
   $('#home').innerHTML =
-    `<div class="hero"><canvas id="hc"></canvas></div><div class="homein"><div class="brand"><h1>Backgammon</h1><button class="profilebtn" data-a="profile" aria-label="Player profile">${badge(S.avatar)}<span>${esc(S.names[0])}</span></button></div><div class="menu">${s ? `<button class="btn pri wide" data-a="resume">Continue<small>${esc(s.M.names[1])}, ${s.M.score[0]} to ${s.M.score[1]}</small></button>` : ''}<button class="btn ${s ? '' : 'pri'} wide" data-a="cpu">Play the computer<small>${esc(OPP[S.lastOpp].name)}, ${OPP[S.lastOpp].rank.toLowerCase()}</small></button>${daily().last === dayKey() ? '' : `<button class="btn wide" data-a="dr" data-k="daily">Position of the day<small>${daily().run ? daily().run + ' day streak' : 'New today'}</small></button>`}<button class="btn" data-a="local">Two players</button><button class="btn" data-a="practice">Practice${due ? ` (${due})` : ''}</button><button class="btn" data-a="career">Career</button><button class="btn" data-a="postal">Play by link</button></div><div class="links"><button data-a="learn">Learn</button><button data-a="stats">Statistics</button><button data-a="settings">Settings</button></div></div>`;
+    `<div class="hero"><canvas id="hc"></canvas></div><div class="homein"><div class="brand"><h1>Backgammon</h1><button class="profilebtn" data-a="profile" aria-label="Player profile">${playerPicture()}<span>${esc(S.names[0])}</span></button></div><div class="menu">${s ? `<button class="btn pri wide" data-a="resume">Continue<small>${esc(s.M.names[1])}, ${s.M.score[0]} to ${s.M.score[1]}</small></button>` : ''}<button class="btn ${s ? '' : 'pri'} wide" data-a="cpu">Play the computer<small>${esc(OPP[S.lastOpp].name)}, ${OPP[S.lastOpp].rank.toLowerCase()}</small></button>${daily().last === dayKey() ? '' : `<button class="btn wide" data-a="dr" data-k="daily">Position of the day<small>${daily().run ? daily().run + ' day streak' : 'New today'}</small></button>`}<button class="btn" data-a="local">Two players</button><button class="btn" data-a="practice">Practice${due ? ` (${due})` : ''}</button><button class="btn" data-a="career">Career</button><button class="btn" data-a="postal">Play by link</button><button class="btn wide boutique" data-a="shop"><span>Shop</span>${coins(wallet().balance)}</button></div><div class="links"><button data-a="learn">Learn</button><button data-a="stats">Statistics</button><button data-a="settings">Settings</button></div></div>`;
   const hr = $('.hero').getBoundingClientRect(),
     z = Math.max(hr.width * (wide() ? 1.02 : 1.35), hr.height * 1.25);
   applyTheme();
@@ -607,12 +607,13 @@ function settings(from) {
         [1, 'Full'],
       ],
     )}</div><h2>Board</h2><div class="themes">${Object.entries(THEMES)
+      .filter(([id]) => owned(id))
       .map(
         ([k, t]) =>
           `<button class="th ${S.theme === k ? 'on' : ''}" data-seg="theme" data-v='"${k}"'><canvas id="t_${k}"></canvas><span><b>${t.name}</b><small>${t.note}</small></span></button>`,
       )
       .join('')}</div>
-  <div class="set col">Checkers${seg('pieces', availableSets())}</div><div class="set col">Dice${seg('dieStyle', availableSets())}</div><div class="set col">Your pieces${seg(
+  <div class="set col">Checkers${seg('pieces', availableSets('Checkers'))}</div><div class="set col">Dice${seg('dieStyle', availableSets('Dice'))}</div><div class="set col">Your pieces${seg(
     'swap',
     [
       [false, styledTheme().c[0].name],
@@ -664,13 +665,14 @@ function settings(from) {
       [2, 'Deep'],
     ],
   )}</div>
-  <h2>Your data</h2><p class="soft">Each backup covers the current profile only. Backups include your unfinished match, career, statistics, practice and settings. Copy a backup to move them to another device.</p><div class="row" style="margin-top:12px"><button class="btn" data-a="export">Copy backup</button><button class="btn" data-a="import">Restore</button><button class="btn" data-a="wipe">Erase all</button></div>
+  <h2>Your data</h2><p class="soft">Each backup covers the current profile only, including its picture, coins and purchases. Backups include your unfinished match, career, statistics, practice and settings. Copy a backup to move them to another device.</p><div class="row" style="margin-top:12px"><button class="btn" data-a="export">Copy backup</button><button class="btn" data-a="import">Restore</button><button class="btn" data-a="wipe">Erase all</button></div>
   <h2>About the engine</h2><p class="soft">Backgammon taught itself by playing over 800,000 games against itself. In 600 test games it broke even with GNU Backgammon on its fast setting. Bear-offs use exact tables, and match scores use the Kazaross XG2 equity table.</p>`,
     '',
     back,
     () => repage(() => settings(from)),
   );
-  for (const k in THEMES) miniBoard('#t_' + k, HEROPOS, 230, 178, { theme: k, dice: [3, 1], nonum: 1 });
+  for (const k in THEMES)
+    if (owned(k)) miniBoard('#t_' + k, HEROPOS, 230, 178, { theme: k, dice: [3, 1], nonum: 1 });
 }
 
 /* ---------- match breakdown ---------- */

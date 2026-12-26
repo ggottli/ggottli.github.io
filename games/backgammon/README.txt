@@ -38,3 +38,9 @@ Player and study features
 - Run node tests/interaction.cjs, node tests/club.cjs and
   node tests/presentation.cjs alongside the browser tests. Use a fresh
   browser context. Haptic tests verify vibration requests through a mock.
+- Each profile starts with 50 coins. Every computer match win and each
+  first-time achievement adds 25 coins, including recorded past results.
+  Preview items in Shop. Equipping an owned item is free.
+- Profile pictures, purchases and awards stay in this browser. Profile
+  backups include the saved portrait or cropped photo. Keep backups private.
+- Run node tests/shop.cjs to check profiles, rewards and purchases.

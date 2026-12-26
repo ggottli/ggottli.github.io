@@ -127,6 +127,8 @@ async function drillNext(kind) {
     }
     drill.kind = 'new';
   }
+  const earned = wallet().awards;
+  if (earned.length) toast('+' + earned.length * badgeValue + ' coins · ' + earned.join(' · '));
   drill.A = A;
   drill.sel = 0;
   drill.why = !good;

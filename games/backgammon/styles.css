@@ -1633,3 +1633,246 @@ details p {
     font-size: 10px;
   }
 }
+
+/* Profile pictures and shop */
+.medal {
+  position: relative;
+}
+.medal img,
+.medal svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.medal.rim-sun {
+  outline: 3px double #ffcb52;
+  box-shadow: 0 0 0 4px #9a5210;
+}
+.medal.rim-tide {
+  outline: 3px dashed #a7fff2;
+  box-shadow: 0 0 0 4px #087076;
+}
+.medal.rim-sapphire {
+  outline: 2px dotted #fff1ba;
+  outline-offset: 1px;
+  box-shadow:
+    0 0 0 4px #302569,
+    0 0 0 5px #bbc8ef;
+}
+.plate .medal {
+  margin-inline: 4px;
+}
+.identity .medal {
+  width: 60px;
+  height: 60px;
+  font-size: 32px;
+}
+.identity + .txt {
+  margin: 12px 0;
+}
+#portraitPreview {
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+#portraitPreview .medal,
+#tryItem .medal {
+  width: 132px;
+  height: 132px;
+  font-size: 66px;
+}
+.swatches {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+}
+.swatches b {
+  font-size: 14px;
+  text-transform: capitalize;
+  flex: 1;
+}
+.swatches button {
+  background: var(--chip);
+  border-radius: 50%;
+  width: min(9vw, 38px);
+  height: min(9vw, 38px);
+}
+.swatches button[aria-pressed='true'] {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.swatches .medal {
+  width: 100%;
+  height: 100%;
+}
+#faceControls {
+  margin-bottom: 12px;
+}
+.coins {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.coins i {
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  color: #844911;
+  background: linear-gradient(140deg, #fff1a6, #f5b536);
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  border: 1px solid #b36b15;
+  box-shadow:
+    inset 0 0 0 2px #ffdb72,
+    0 2px 0 #aa6111;
+}
+.boutique {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+}
+#pin > .boutique {
+  margin-top: 18px;
+}
+.shopHeading,
+.price,
+.awardRow,
+.prize {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.shopHeading h1 {
+  margin: 0;
+}
+.shopHeading .coins,
+.prize {
+  background: var(--panel);
+  border-radius: 18px;
+  padding: 9px 14px;
+}
+.earn p {
+  margin-top: 10px;
+}
+.shopTabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  margin: 15px 0;
+  padding: 4px;
+  background: var(--panel2);
+  border-radius: 14px;
+}
+.shopTabs button {
+  flex: 1;
+  padding: 0 6px;
+  min-height: 42px;
+  font-size: 14px;
+  font-weight: 650;
+  border-radius: 11px;
+  min-width: fit-content;
+}
+.shopTabs button[aria-pressed='true'] {
+  color: var(--priInk);
+  background: var(--pri);
+}
+.goods {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(235px, 100%), 1fr));
+  gap: 14px;
+}
+.item {
+  background: var(--panel);
+  text-align: left;
+  border-radius: 20px;
+  padding: 12px;
+  box-shadow: 0 3px 7px #3e170710;
+  overflow: hidden;
+  align-self: start;
+}
+.price {
+  margin: 12px 4px 2px;
+}
+.price b {
+  font: 23px Federo;
+}
+.price small {
+  color: var(--good);
+  font-weight: 700;
+}
+.price .coinWord {
+  display: none;
+}
+.item p,
+.shopNote {
+  font-size: 14px;
+  color: var(--soft);
+  margin: 4px;
+}
+.shopNote {
+  margin-top: 16px;
+}
+.product {
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  position: relative;
+  background: var(--panel2);
+  aspect-ratio: 1.95;
+}
+.product canvas {
+  position: absolute;
+  max-width: 100%;
+}
+
+.product.Frames {
+  background: radial-gradient(circle at center, var(--panel2), var(--bg));
+}
+.product.Frames .medal {
+  width: 86px;
+  height: 86px;
+  font-size: 46px;
+}
+#tryItem {
+  margin: 16px 0;
+  aspect-ratio: 1.32;
+}
+#tryItem canvas {
+  transform: none;
+  max-height: 100%;
+}
+.awardRow {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.awardRow small {
+  color: var(--good);
+  font-weight: 700;
+}
+.prize {
+  margin: 12px 0;
+  background: var(--panel2);
+  font-size: 14px;
+}
+@media (max-width: 390px) {
+  .shopTabs button {
+    padding: 0 3px;
+    font-size: 13px;
+  }
+  .shopTabs {
+    gap: 1px;
+  }
+  .swatches {
+    gap: 4px;
+  }
+}

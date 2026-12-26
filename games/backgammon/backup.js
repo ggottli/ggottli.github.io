@@ -15,6 +15,7 @@ function validPosition(pos) {
 function backup() {
   return {
     tabula: 2,
+    locker,
     settings: S,
     matches: DB.list,
     deck: DB.deck,
@@ -87,6 +88,15 @@ function validateBackup(d) {
   check(d && typeof d === 'object' && (d.tabula === 1 || Object.hasOwn(d, 'live')));
   check([1, 2].includes(d.tabula) && Array.isArray(d.matches) && Array.isArray(d.deck));
   const s = d.settings;
+  if (d.locker != null) {
+    check(validLocker(d.locker));
+    const total = gift + winCount(d.matches) * winValue + d.locker.awards.length * badgeValue;
+    check(d.locker.owned.reduce((cost, id) => cost + byID(id).price, 0) <= total);
+  }
+  for (const [key, group] of Object.entries({ theme: 'Boards', pieces: 'Checkers', dieStyle: 'Dice' })) {
+    const item = byID(s[key]);
+    if (item) check(item.group === group && d.locker?.owned.includes(item.id));
+  }
   check(
     s &&
       ['random', 'manual'].includes(s.dice) &&
@@ -190,6 +200,7 @@ function validateBackup(d) {
 function restoreBackup(d) {
   validateBackup(d);
   const values = {
+    locker: d.locker || emptyLocker(),
     settings: { ...DEF, ...d.settings },
     matches: d.matches,
     deck: d.deck,
@@ -213,6 +224,7 @@ function restoreBackup(d) {
     throw Error('storage');
   }
   keys.forEach((k) => delete mem[k]);
+  locker = values.locker;
   Object.assign(S, values.settings);
   DB.list = d.matches;
   DB.deck = d.deck;

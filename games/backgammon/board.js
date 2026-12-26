@@ -692,6 +692,31 @@ function createBoard(canvas) {
     const c = hex(h);
     return (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) / 255;
   };
+  // Render both player colors at display resolution for the catalog.
+  B.samplePair = (theme, dice) => {
+    B.theme = theme;
+    canvas.width = 780;
+    canvas.height = 400;
+    const ground = ctx.createRadialGradient(390, 150, 20, 390, 180, 480);
+    ground.addColorStop(0, theme.felt);
+    ground.addColorStop(1, theme.feltEdge);
+    ctx.fillStyle = ground;
+    ctx.fillRect(0, 0, 780, 400);
+    for (let i = 0; i < 2; i++) {
+      const x = i ? 529 : 251,
+        y = i ? 215 : 178;
+      if (dice) {
+        const value = i ? 5 : 6;
+        const orientation = mul(axis(0.9, -0.4, 0.4, 0.24), mul(axis(0, 0, 1, i ? 0.2 : -0.2), UP[value]));
+        die(x, y, value, orientation, 206, i, false, 0.1);
+      } else {
+        ctx.shadowColor = 'rgba(0,0,0,.5)';
+        ctx.shadowBlur = 22;
+        ctx.shadowOffsetY = 13;
+        ctx.drawImage(piece(theme.c[i], 2 + i * 5, 244), x - 122, y - 122);
+      }
+    }
+  };
   function dicePlace(i, n, pl) {
     const right = (pl === B.view) === B.dir > 0,
       cx = right

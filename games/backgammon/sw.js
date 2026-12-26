@@ -1,6 +1,6 @@
 // Updated by tools/cache.mjs whenever an app file changes.
-const version = 'backgammon-b1aec1efa703abec';
-const files = ["./","index.html","icon-512.png","manifest.webmanifest","icon-180.png","icon-192.png","styles.css","assets.js","engine.js","themes.js","brain.js","coach.js","board.js","club.js","game.js","interface.js","review.js","practice.js","stats.js","extras.js","backup.js","study.js","training.js","events.js"];
+const version = 'backgammon-09f69f05757c8dac';
+const files = ["./","index.html","icon-512.png","manifest.webmanifest","icon-180.png","icon-192.png","styles.css","assets.js","engine.js","themes.js","brain.js","coach.js","board.js","club.js","game.js","interface.js","review.js","practice.js","stats.js","extras.js","backup.js","study.js","training.js","wardrobe.js","shop.js","events.js"];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(version).then(cache =>
     cache.addAll(files.map(path => new Request(new URL(path, self.registration.scope), {cache:'reload'})))));

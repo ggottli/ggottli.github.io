@@ -1,4 +1,17 @@
 const TAP = {
+  shop: () => {
+    shopReturn = home;
+    shop();
+  },
+  profileShop: () => {
+    shopReturn = profile;
+    shop();
+  },
+  picture: editPicture,
+  filterShop: (e) => shop(e.dataset.id),
+  inspect: (e) => inspect(e.dataset.id),
+  awards: () => achievements(),
+  profileAwards: () => achievements(profile),
   heat: (e) => heatPractice(+e.dataset.n),
   tools: toolsMenu,
   profile,
@@ -119,10 +132,12 @@ const TAP = {
     ),
   wipe: () =>
     sheet(
-      '<h2>Erase everything?</h2><p class="soft">Matches, statistics, practice positions and settings on this device.</p><div class="stack"><button class="btn acc" data-act="go">Erase all</button><button class="btn" style="background:var(--panel2)" data-act="no">Cancel</button></div>',
+      '<h2>Erase this profile’s progress?</h2><p class="soft">This removes the current player’s picture, coins, purchases, matches, practice and settings.</p><div class="stack"><button class="btn acc" data-act="go">Erase all</button><button class="btn" style="background:var(--panel2)" data-act="no">Cancel</button></div>',
       (a) => {
         if (a === 'go') {
-          for (const k of ['settings', 'matches', 'deck', 'live', 'drill', 'daily', 'training']) store.del(k);
+          for (const k of ['settings', 'matches', 'deck', 'live', 'drill', 'daily', 'training', 'locker'])
+            store.del(k);
+          locker = emptyLocker();
           Object.assign(S, DEF);
           DB.list = [];
           DB.deck = [];
@@ -236,7 +251,10 @@ document.addEventListener('click', (e) => {
     const v = JSON.parse(d.v);
     if (d.seg === '_len') pick.len = v;
     else S[d.seg] = v;
-    if (d.seg === 'avatar') $('.identity .medal').outerHTML = badge(v);
+    if (d.seg === 'avatar') {
+      if (!saveLocker({ ...locker, mode: 'crest', photo: null })) return;
+      $('.identity .medal').outerHTML = playerPicture();
+    }
     [...t.parentElement.children].forEach((x) => x.classList.toggle('on', x === t));
     return d.seg === '_len' ? repage(() => setup(pick.mode)) : changed(d.seg);
   }

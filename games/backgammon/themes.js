@@ -279,11 +279,13 @@ for (const [material, label, base, vein, other, glint] of finishSets) {
   ];
   paletteOptions.push([material, label]);
 }
-function availableSets() {
+function availableSets(group) {
   const locked = rewards()
     .filter((r) => !r[3])
     .map((r) => r[0]);
-  return paletteOptions.filter(([id]) => !locked.includes(id));
+  return paletteOptions.filter(
+    ([id]) => !locked.includes(id) && (!byID(id) || (owned(id) && byID(id).group === group)),
+  );
 }
 for (const [id, name, note, frame, felt, a, b, set] of [
   ['walnut', 'Walnut', 'Smoked walnut · marble', '#382219', '#78503b', '#e4c393', '#311b15', 'marble'],

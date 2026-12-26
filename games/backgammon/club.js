@@ -34,9 +34,6 @@ function switchPlayer(id) {
   }
 }
 const symbols = ['♜', '☀', '✦', '♞', '☾', '⚓', '❖', '♛'];
-function badge(i) {
-  return `<span class="medal" aria-hidden="true">${symbols[i] || symbols[0]}</span>`;
-}
 function profile() {
   const history = [1000],
     s = careerState(history),
@@ -45,8 +42,8 @@ function profile() {
   const recent = r.slice(-10);
   page(
     `<h1>Player profile</h1><div class="clubcard">
- <div class="identity">${badge(S.avatar)}<input aria-label="Player name" class="t" id="nickname" maxlength="16" value="${esc(S.names[0])}"></div>
- <div class="symbols">${seg(
+ <div class="identity"><button data-a="picture" aria-label="Edit profile picture">${playerPicture()}</button><input aria-label="Player name" class="t" id="nickname" maxlength="16" value="${esc(S.names[0])}"></div>
+ <button class="txt" data-a="picture">Edit profile picture</button><p class="soft">Or choose a crest</p><div class="symbols">${seg(
    'avatar',
    symbols.map((v, i) => [i, v]),
  )}</div>
@@ -54,13 +51,13 @@ function profile() {
  <div class="big totals"><div><b>${s.rating}</b><span>career rating</span></div><div><b>${r.filter((m) => !m.win).length}</b><span>match wins</span></div><div><b>${a.filter((x) => x[1]).length}</b><span>badges</span></div></div>
  ${ratingChart(history)}<p>Favorite board · <button class="txt" data-a="settings">${THEMES[S.theme].name}</button></p>
  ${recent.length ? `<h2>Recent form</h2><div class="formline">${recent.map((m) => `<span class="${m.win ? 'loss' : ''}" title="${esc(m.names[1])}">${m.win ? 'L' : 'W'}</span>`).join('')}</div>` : ''}
- <h2>Collection</h2>${rewards()
+ <button class="btn wide boutique" data-a="profileShop">Shop ${coins(wallet().balance)}</button><h2>Collection</h2>${rewards()
    .map(
      ([id, name, task, earned]) =>
        `<button class="btn wide reward" data-a="equip" data-key="${id}" ${earned ? '' : 'disabled'}>${name}<small>${earned ? (S.pieces === id ? 'Equipped' : 'Equip') : task}</small></button>`,
    )
    .join('')}
- <h2>Achievements</h2><div class="miles">${a.map(([label, ok]) => `<span class="${ok ? 'd' : ''}">${ok ? '✓ ' : ''}${esc(label)}</span>`).join('')}</div>
+ <h2>Achievements</h2><button class="txt" data-a="profileAwards">See coin rewards</button><div class="miles">${a.map(([label, ok]) => `<span class="${ok ? 'd' : ''}">${ok ? '✓ ' : ''}${esc(label)}</span>`).join('')}</div>
  <h2>Players on this device</h2><p class="soft">Each player has a separate match, career, settings and backup. Switching reloads the app.</p>
  <div class="track">${libraries()
    .map(
