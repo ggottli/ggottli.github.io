@@ -53,6 +53,7 @@ const assert = require('node:assert/strict');
     assert.equal(await p.evaluate(() => S.dieStyle), 'reef');
     await a('profile');
     await a('picture');
+    await act('tab-Hair');
     await act('hair-2');
     await act('cut-2');
     await act('glasses');

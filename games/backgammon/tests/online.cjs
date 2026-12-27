@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
   try {
     const saves = {},
       errors = [];
-    let game;
+    let game, relation;
     const [a, b] = await Promise.all(
       ['alice', 'bob'].map(async (id) => {
         const page = await browser.newPage({
@@ -54,13 +54,30 @@ const assert = require('node:assert/strict');
           }
           if (p === 'bg_profiles') {
             const profile = { id, nickname: id, rating: 1200, wins: 0, losses: 0 };
-            json = u.searchParams.has('id') ? profile : [profile];
+            const other = id === 'alice' ? 'bob' : 'alice';
+            const filter = u.searchParams.get('id') || '';
+            json = filter.startsWith('eq.') ? profile : [{ ...profile, id: other, nickname: other }];
+          }
+          if (p === 'bg_friends') json = relation ? [relation] : [];
+          if (p === 'bg_friend_card') json = { badges: 3, face: { cut: 1 } };
+          if (p === 'bg_friend') {
+            if (body.operation === 'request')
+              relation = { sender: id, recipient: body.peer, accepted: false };
+            if (body.operation === 'accept') relation.accepted = true;
+            if (body.operation === 'invite') {
+              game = { id: crypto.randomUUID(), host: id, rev: 0 };
+              relation.invitation = game.id;
+            }
+            json = relation.invitation || true;
           }
           if (p === 'bg_rewards') json = [];
           if (p === 'bg_games') json = u.searchParams.has('id') ? game : game ? [game] : [];
+          if (p === 'bg_games' && u.searchParams.get('id')?.startsWith('in.'))
+            json = game.host === id ? [{ id: game.id }] : [];
           if (p === 'backgammon') {
             if (body.action === 'invite') game = { host: id, id: crypto.randomUUID(), rev: 0 };
             if (body.action === 'join') {
+              if (relation) relation.invitation = null;
               const state = opening();
               Object.assign(game, { state, rev: 1, guest: id, turn_id: state.first ? id : game.host });
             }
@@ -79,6 +96,7 @@ const assert = require('node:assert/strict');
           S.names[0] = 'Local player';
           saveS();
         });
+        await page.click('[data-a=profile]');
         await page.net('account');
         if (id === 'alice') await page.net('signup');
         await page.fill('#netEmail', id + '@example.test');
@@ -91,11 +109,33 @@ const assert = require('node:assert/strict');
         return page;
       }),
     );
-    await a.net('invite');
-    const link = await a.inputValue('#inviteURL');
-    await b.click('summary:visible');
-    await b.fill('#joinCode', link);
-    await b.net('join');
+    if (process.env.SOCIAL) {
+      await a.click('[data-a=pback]');
+      await a.click('[data-a=profile]');
+      await a.click('[data-social=find]');
+      await a.fill('#friendSearch input', 'bob');
+      await a.click('#friendSearch button');
+      await a.click('[data-social=request]');
+      await a.waitForSelector('[data-social=remove]');
+      await b.evaluate(() => onlineClub.updateFriends());
+      await b.click('[data-social=accept]');
+      await b.waitForSelector('[data-social=invite]');
+      await a.evaluate(() => onlineClub.updateFriends());
+      await a.waitForSelector('[data-social=invite]');
+      await a.click('[data-social=view]');
+      await a.waitForSelector('#peerPortrait svg');
+      await a.click('#sheet [data-social=invite]');
+      await a.waitForSelector('[data-net=cancel]');
+      await b.evaluate(() => onlineClub.updateFriends());
+      await b.click('[data-social=join]');
+      console.log('Friend search, request, acceptance, profile and invitation passed');
+    } else {
+      await a.net('invite');
+      const link = await a.inputValue('#inviteURL');
+      await b.click('summary:visible');
+      await b.fill('#joinCode', link);
+      await b.net('join');
+    }
     await b.waitForSelector('#game.on');
     await a.waitForSelector('#game.on', { timeout: 16000 });
     const [p, q] = game.turn_id === 'alice' ? [a, b] : [b, a];
@@ -122,6 +162,7 @@ const assert = require('node:assert/strict');
     await a.evaluate(() => home());
     await a.evaluate(() => store.set('dirty', true));
     saves.alice.rev++;
+    await a.click('[data-a=profile]');
     await a.net('account');
     await a.net('sync');
     await a.waitForSelector('[data-net=load]');
@@ -135,6 +176,7 @@ const assert = require('node:assert/strict');
       S.haptic = !S.haptic;
       saveS();
     });
+    await a.click('[data-a=profile]');
     await a.net('account');
     await a.net('logout');
     await a.waitForFunction(() => typeof S !== 'undefined' && !accountID && S.names[0] === 'Local player');
@@ -142,6 +184,7 @@ const assert = require('node:assert/strict');
     await a.evaluate(() => {
       for (const k of Object.keys(localStorage)) if (k.startsWith('bg.member.')) localStorage.removeItem(k);
     });
+    await a.click('[data-a=profile]');
     await a.net('account');
     await a.fill('#netEmail', 'alice@example.test');
     await a.fill('#netPassword', 'mock-only-password');

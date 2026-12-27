@@ -24,7 +24,7 @@ Development
   an updated offline cache. A waiting worker keeps old and new assets separate.
 
 Player and study features
-- Open the crest beside Backgammon to create or switch local profiles.
+- Open the picture beside Backgammon to create or switch local profiles.
   Each player has a separate save, collection and backup. Older saves stay
   with the first profile. No login or remote profile service is required.
 - On your turn, Coach opens replay, position advice and a separate board
@@ -57,7 +57,7 @@ Online club
 - The function verifies bearer tokens with Auth before any privileged action.
   The database checks turn revisions and applies ranked results atomically.
   After engine changes run node tools/rules.mjs to regenerate shared rules.
-- Sign in from Home, Profile or Settings. Guests keep their browser library.
+- Open your profile picture to sign in or manage sync. Guests keep their browser library.
   New accounts copy the active guest. Returning accounts restore their own
   save automatically. Sign out to return to the original guest library.
   Conflicting edits require choosing a version. Download a backup first.
@@ -77,3 +77,9 @@ Online club
   run npm run browser --prefix tests. Cloud tests use local PostgreSQL
   and simulated network responses. Run node tests/hosted.mjs separately
   for public configuration and anonymous-access checks after deployment.
+- Find friends from your profile or Online club. Search by name or full
+  player ID. Accepting shares the illustration, frame, badge count and
+  ranked record. Photo sharing is optional in Edit picture.
+- Run SOCIAL=1 node tests/online.cjs with GAME_URL set to check invitations
+  between two simulated account sessions. The database tests exercise the
+  access rules and reject joins by anyone outside the friendship.

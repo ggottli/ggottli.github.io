@@ -271,10 +271,8 @@ document.addEventListener('click', (e) => {
     const v = JSON.parse(d.v);
     if (d.seg === '_len') pick.len = v;
     else S[d.seg] = v;
-    if (d.seg === 'avatar') {
-      if (!saveLocker({ ...locker, mode: 'crest', photo: null })) return;
-      $('.identity .medal').outerHTML = playerPicture();
-    }
+    if (t.closest('.setPicker'))
+      for (const item of t.parentElement.children) item.setAttribute('aria-pressed', String(item === t));
     [...t.parentElement.children].forEach((x) => x.classList.toggle('on', x === t));
     return d.seg === '_len' ? repage(() => setup(pick.mode)) : changed(d.seg);
   }

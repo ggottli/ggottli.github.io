@@ -1404,13 +1404,6 @@ progress {
   background: var(--acc);
   color: var(--accInk);
 }
-.symbols {
-  margin: 12px 0;
-}
-.symbols button {
-  font-size: 19px;
-  padding: 0;
-}
 .tour {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
@@ -1683,31 +1676,6 @@ details p {
   height: 132px;
   font-size: 66px;
 }
-.swatches {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 0;
-}
-.swatches b {
-  font-size: 14px;
-  text-transform: capitalize;
-  flex: 1;
-}
-.swatches button {
-  background: var(--chip);
-  border-radius: 50%;
-  width: min(9vw, 38px);
-  height: min(9vw, 38px);
-}
-.swatches button[aria-pressed='true'] {
-  outline: 2px solid var(--ink);
-  outline-offset: 1px;
-}
-.swatches .medal {
-  width: 100%;
-  height: 100%;
-}
 #faceControls {
   margin-bottom: 12px;
 }
@@ -1872,11 +1840,7 @@ details p {
   .shopTabs {
     gap: 1px;
   }
-  .swatches {
-    gap: 4px;
-  }
 }
-.accountBar,
 .matchOption {
   display: flex;
   align-items: center;
@@ -1889,25 +1853,12 @@ details p {
   padding: 12px 16px;
   font-weight: 700;
 }
-.accountBar {
-  margin: 0 0 14px;
-  font-size: 15px;
-  padding: 9px 13px;
-}
-.accountBar b {
-  margin-left: auto;
-  font-size: 14px;
-  color: var(--pri);
-  white-space: nowrap;
-}
-.accountBar small,
 .matchOption small {
   display: block;
   font-size: 13px;
   color: var(--soft);
   font-weight: 500;
 }
-.cloudMark,
 .matchOption i {
   display: grid;
   place-items: center;
@@ -1917,14 +1868,6 @@ details p {
   color: var(--pri);
   background: var(--bg2);
   font-style: normal;
-}
-.cloudMark svg {
-  width: 24px;
-  stroke: currentColor;
-  fill: none;
-  stroke-width: 1.65;
-  stroke-linejoin: round;
-  stroke-linecap: round;
 }
 .matchOption {
   font-size: 19px;
@@ -1938,7 +1881,6 @@ details p {
   height: 46px;
   font-size: 26px;
 }
-.accountBar:hover,
 .matchOption:hover,
 .joinFriend:hover {
   border-color: var(--pri);
@@ -2150,4 +2092,293 @@ details p {
 }
 #pin .velvet + .stack input {
   width: 100%;
+}
+.profilebtn {
+  text-align: left;
+  gap: 8px;
+}
+.profilebtn .medal {
+  width: 43px;
+  height: 43px;
+}
+.profilebtn small {
+  display: block;
+  font-size: 12px;
+  color: var(--soft);
+  font-weight: 600;
+}
+.profileActions,
+.profileAccount,
+.friendsTitle,
+.friendRow,
+.peer,
+.portraitHead,
+.portraitFoot,
+#friendSearch,
+.myID {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  justify-content: space-between;
+}
+.profileActions {
+  margin: 12px 0;
+}
+.profileActions .btn {
+  padding: 10px 16px;
+  font-size: 15px;
+}
+.profileAccount {
+  width: 100%;
+  border-top: 1px solid var(--line);
+  padding: 14px 0 0;
+  text-align: left;
+  font-weight: 700;
+}
+.profileAccount b {
+  font-size: 25px;
+}
+.profileAccount small,
+.peer small {
+  font-size: 13px;
+  color: var(--soft);
+}
+.identity .medal {
+  width: 78px;
+  height: 78px;
+}
+.setPicker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(92px, 30%), 1fr));
+  gap: 9px;
+  width: 100%;
+  margin-top: 8px;
+}
+.setPicker button {
+  position: relative;
+  border: 2px solid var(--line);
+  padding: 4px 4px 6px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 700;
+  background: var(--panel);
+}
+.setPicker canvas {
+  display: block;
+  width: 100%;
+  border-radius: 9px;
+  margin-bottom: 6px;
+}
+.setPicker .on {
+  border-color: var(--pri);
+}
+.setPicker .on:after {
+  content: '✓';
+  position: absolute;
+  right: 1px;
+  top: 1px;
+  background: var(--pri);
+  color: var(--priInk);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  line-height: 22px;
+}
+.reward canvas {
+  width: 22%;
+  max-width: 110px;
+  border-radius: 9px;
+  flex: none;
+}
+#pin .reward {
+  gap: 10px;
+  text-align: left;
+  font-size: 15px;
+}
+#pin .reward small {
+  margin-left: auto;
+  text-align: right;
+  max-width: 34%;
+}
+.portraitHead {
+  justify-content: center;
+  gap: 20px;
+}
+.portraitHead .txt {
+  display: block;
+  padding: 8px 0;
+}
+#portraitPreview .medal {
+  width: 104px;
+  height: 104px;
+}
+.faceTabs,
+.lookLabels,
+.lookDots {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.faceTabs {
+  background: var(--bg);
+  padding: 4px;
+  border-radius: 14px;
+}
+.faceTabs button,
+.lookLabels button {
+  flex: 1;
+  padding: 9px 4px;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 10px;
+}
+.lookLabels button {
+  background: var(--bg2);
+  flex-basis: auto;
+}
+.faceTabs [aria-pressed='true'],
+.lookLabels [aria-pressed='true'] {
+  background: var(--pri);
+  color: var(--priInk);
+}
+.lookChoices {
+  margin: 14px 0;
+  padding: 0;
+  border: 0;
+}
+.lookChoices legend {
+  text-transform: capitalize;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 0 0 6px;
+}
+.lookDots button {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--chip);
+  border: 1px solid var(--line);
+}
+.lookDots .medal {
+  width: 100%;
+  height: 100%;
+}
+.lookDots [aria-pressed='true'] {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.portraitFoot {
+  position: sticky;
+  bottom: 0;
+  background: var(--panel);
+  padding: 10px 0 3px;
+}
+.portraitFoot .btn {
+  flex: 1;
+}
+.portraitFoot .pri {
+  flex: 1.5;
+}
+#sharePhoto:not([hidden]) {
+  display: block;
+  padding: 16px 0;
+}
+.friendsBox {
+  background: var(--panel);
+  border-radius: 18px;
+  padding: 16px;
+  margin: 14px 0;
+}
+.netList .friendsBox {
+  margin: 0;
+}
+.friendsTitle h2,
+.netList .friendsTitle h2 {
+  margin: 0;
+  font-size: 24px;
+}
+.friendsBox .soft {
+  margin: 9px 0 0;
+  font-size: 14px;
+}
+.friendRow {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  margin-top: 9px;
+  flex-wrap: wrap;
+}
+.friendRow .btn,
+.netList .friendRow .btn {
+  width: auto;
+  font-size: 14px;
+  padding: 10px 13px;
+}
+.peer {
+  flex: 1;
+  min-width: 115px;
+  text-align: left;
+  justify-content: flex-start;
+  font-weight: 700;
+}
+.peer i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--pri);
+  color: var(--priInk);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-style: normal;
+}
+.peer span,
+.peerCard h2 {
+  overflow-wrap: anywhere;
+}
+.peer small {
+  display: block;
+  font-weight: 500;
+}
+#peerPortrait .medal {
+  width: 105px;
+  height: 105px;
+  margin: 10px;
+}
+.peerCard {
+  text-align: center;
+}
+#friendSearch input {
+  flex: 1;
+}
+.myID {
+  font-size: 14px;
+  padding: 12px 0;
+}
+@media (max-width: 390px) {
+  .brand h1 {
+    font-size: 9vw;
+  }
+  .profilebtn .medal {
+    width: 36px;
+    height: 36px;
+  }
+  .lookDots {
+    gap: 8px;
+  }
+  .lookDots button {
+    width: calc(20% - 7px);
+    aspect-ratio: 1;
+    height: auto;
+    max-width: 46px;
+  }
+  .portraitHead {
+    gap: 6px;
+  }
+  .portraitHead #portraitPreview {
+    padding: 10px;
+  }
+  .portraitHead #portraitPreview .medal {
+    width: 82px;
+    height: 82px;
+  }
 }

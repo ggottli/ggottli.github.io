@@ -21,10 +21,6 @@ const onlineClub = (() => {
   const current = () => store.get('binding', null);
   const linked = () => me && accountID === me.id && current()?.user === me.id;
 
-  function badge() {
-    const stats = store.get('elo', null);
-    return `<button class="accountBar" data-net="account"><span class="cloudMark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 1 1 0-10 6 6 0 0 1 11 2 4 4 0 0 1 0 8H7Z"/><path d="m9 13 2 2 4-4"/></svg></span><span>${accountID ? (stats ? stats.rating + ' Elo · ' + stats.wins + 'W ' + stats.losses + 'L' : 'My account') : 'Guest player'}<small class="syncLabel">${accountID ? (conflict ? 'Review saves' : store.get('dirty', false) ? 'Changes pending' : 'Cloud saves') : 'Saved on this device'}</small></span><b>${accountID ? 'Account' : 'Sign in'} ›</b></button>`;
-  }
   function account(register = false) {
     const hero = `<div class="velvet"><div class="clubDice" aria-hidden="true"><i>⚄</i><i>⚂</i></div><small>BACKGAMMON</small><h2>${me ? 'Your account' : register ? 'Join the club' : 'Welcome back'}</h2></div>`;
     sheet(
@@ -161,12 +157,14 @@ const onlineClub = (() => {
       channel = null;
     }
   }
+  const social = createSocial({ db, read, linked, account, open, send, message });
   const fetchSave = () => read(db.from('bg_saves').select('*').eq('id', me.id).maybeSingle());
   async function lobby() {
     leave();
     const k = serial;
     const code = sessionStorage.getItem('bg.invite') || '';
     const options = `<div class="velvet"><div class="clubDice" aria-hidden="true"><i>⚄</i><i>⚂</i></div><small>UNRATED · LIVE</small><h2>Play a friend</h2><p>One link. No accounts needed.</p>${btn('friendly', 'Create invite link', true)}</div>
+ ${social.panel()}
  ${store.get('friend', null) ? btn('resumeFriend', 'Return to friendly game') : ''}
  <details class="joinFriend" ${code ? 'open' : ''}><summary>Have an invitation?</summary><input class="t" id="joinCode" aria-label="Game link" placeholder="Paste the game link" value="${esc(code)}">${btn('join', 'Join game', true)}</details>
  <button class="matchOption" data-net="rank"><i>♛</i><span>Ranked match<small>${linked() ? 'Find an opponent · Rated single game' : 'Sign in to play for Elo'}</small></span>›</button>
@@ -206,6 +204,7 @@ const onlineClub = (() => {
  }
  ${btn('refresh', 'Refresh games')}`,
     );
+    social.refresh();
     watch(k, () => {
       if (!$('#joinCode')?.value) lobby().catch(message);
     });
@@ -246,11 +245,18 @@ const onlineClub = (() => {
     const request = serial;
     try {
       const k = serial;
-      const g = await read(db.from('bg_games').select('*').eq('id', view).single());
+      const gameResult = await db.from('bg_games').select('*').eq('id', view).single();
+      if (k !== serial) return;
+      if (gameResult.error?.code === 'PGRST116' && last && !last.guest) {
+        toast('This invitation is no longer open.');
+        return lobby();
+      }
+      if (gameResult.error) throw gameResult.error;
+      const g = gameResult.data;
       if (k !== serial || last?.rev === g.rev) return;
       if (!g.guest) {
         page(
-          `<h1>${g.ranked ? 'Finding a player' : 'Private game'}</h1><div class="stack"><p>You can leave this screen and return from Online club.</p>${g.ranked ? '' : `<input id="inviteURL" class="t" readonly aria-label="Invitation" value="${esc(location.origin + location.pathname + '?game=' + g.id)}">${btn('copy', 'Copy invitation', true)}`}${btn('cancel', 'Cancel game')}</div>`,
+          `<h1>${g.ranked ? 'Finding a player' : social.reserved(g.id) ? 'Waiting for your friend' : 'Private game'}</h1><div class="stack"><p>You can leave this screen and return from Online club.</p>${g.ranked || social.reserved(g.id) ? '' : `<input id="inviteURL" class="t" readonly aria-label="Invitation" value="${esc(location.origin + location.pathname + '?game=' + g.id)}">${btn('copy', 'Copy invitation', true)}`}${btn('cancel', 'Cancel game')}</div>`,
           null,
           () => lobby().catch(message),
         );
@@ -532,7 +538,6 @@ const onlineClub = (() => {
       await rewards();
       await sync();
       status('Saved to cloud');
-      if (mode === 'home' && $('.accountBar')) $('.accountBar').outerHTML = badge();
     } finally {
       checking = false;
     }
@@ -544,6 +549,7 @@ const onlineClub = (() => {
     me = (await read(db.auth.getSession())).session?.user;
     if ((me?.id || null) !== accountID) return location.reload();
     if (me) {
+      social.listen();
       const boot = !linked();
       if (boot) {
         $('#home').inert = true;
@@ -572,7 +578,8 @@ const onlineClub = (() => {
     }
   });
   return {
-    badge,
+    friendsPanel: social.panel,
+    updateFriends: social.refresh,
     start: () => start().catch(message),
     onHome() {
       if (pendingRefresh) {

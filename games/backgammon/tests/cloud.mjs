@@ -19,6 +19,7 @@ grant usage on schema storage to authenticated;
 grant select,insert,delete on storage.objects to authenticated;
 create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$;`);
 await db.exec(readFileSync('supabase/migrations/20261226000200_portraits.sql', 'utf8'));
+await db.exec(readFileSync('supabase/migrations/20261226000300_friends.sql', 'utf8'));
 const sql = async (s, p = []) => (await db.query(s, p)).rows;
 for (const u of [a, b, c]) {
   await db.exec(`set role authenticated;set test.uid='${u}'`);
@@ -52,6 +53,41 @@ const play = async (user, action, game = {}, payload = opening()) =>
       JSON.stringify(payload),
     ])
   )[0];
+const asUser = async (u) => db.exec(`reset role;set role authenticated;set test.uid='${u}'`);
+const friend = async (peer, op) => (await sql('select bg_friend($1,$2) as room', [peer, op]))[0].room;
+await asUser(a);
+await sql('select bg_save(1,$1,$2)', [
+  JSON.stringify({
+    tabula: 2,
+    locker: { face: { hair: 1 }, mode: 'photo', sharePhoto: true, awards: [], owned: [] },
+    portraitKey: a + '/test.jpg',
+  }),
+  'Alice',
+]);
+await friend(b, 'request');
+await assert.rejects(friend(b, 'accept'));
+await assert.rejects(friend(b, 'invite'));
+await asUser(b);
+assert.equal((await sql('select bg_friend_card($1) card', [a]))[0].card, null);
+await friend(a, 'accept');
+assert.equal((await sql('select bg_friend_card($1) card', [a]))[0].card.picture, a + '/test.jpg');
+assert.equal((await sql('select * from storage.objects')).length, 2);
+const reserved = { id: await friend(a, 'invite') };
+await asUser(c);
+assert.equal((await sql('select * from bg_friends')).length, 0);
+assert.equal((await sql('select * from storage.objects')).length, 1);
+await db.exec('reset role;set role service_role');
+await assert.rejects(play(c, 'join', reserved), /Reserved/);
+await play(a, 'join', reserved);
+await asUser(a);
+assert.equal((await sql('select invitation from bg_friends'))[0].invitation, null);
+await friend(b, 'invite');
+await asUser(b);
+await friend(a, 'decline');
+await friend(a, 'remove');
+assert.equal((await sql('select * from storage.objects')).length, 1);
+await db.exec('reset role;set role service_role');
+console.log('Mutual requests, private cards, photo opt-in, reserved games and removal passed');
 const room = await play(a, 'invite');
 await assert.rejects(play(a, 'join', room));
 const joined = await play(b, 'join', room);

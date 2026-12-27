@@ -41,20 +41,18 @@ function profile() {
     a = milestones();
   const recent = r.slice(-10);
   page(
-    `<h1>Player profile</h1>${onlineClub?.badge() || ''}<div class="clubcard">
+    `<h1>Player profile</h1><div class="clubcard">
  <div class="identity"><button data-a="picture" aria-label="Edit profile picture">${playerPicture()}</button><input aria-label="Player name" class="t" id="nickname" maxlength="16" value="${esc(S.names[0])}"></div>
- <button class="txt" data-a="picture">Edit profile picture</button><p class="soft">Or choose a crest</p><div class="symbols">${seg(
-   'avatar',
-   symbols.map((v, i) => [i, v]),
- )}</div>
- <button class="btn pri wide" data-a="saveProfile">Save profile</button></div>
+ <div class="profileActions"><button class="txt" data-a="picture">Edit picture</button><button class="btn pri" data-a="saveProfile">Save name</button></div>
+ <button class="profileAccount" data-net="account">${accountID ? `Account · ${store.get('elo', {}).rating || 1200} Elo <small class="syncLabel">${store.get('dirty', false) ? 'Changes pending' : 'Manage sync'}</small>` : 'Sign in or create account'} <b>›</b></button></div>
+ ${onlineClub?.friendsPanel() || ''}
  <div class="big totals"><div><b>${s.rating}</b><span>career rating</span></div><div><b>${r.filter((m) => !m.win).length}</b><span>match wins</span></div><div><b>${a.filter((x) => x[1]).length}</b><span>badges</span></div></div>
- ${ratingChart(history)}<p>Favorite board · <button class="txt" data-a="settings">${THEMES[S.theme].name}</button></p>
+ ${ratingChart(history)}
  ${recent.length ? `<h2>Recent form</h2><div class="formline">${recent.map((m) => `<span class="${m.win ? 'loss' : ''}" title="${esc(m.names[1])}">${m.win ? 'L' : 'W'}</span>`).join('')}</div>` : ''}
  <button class="btn wide boutique" data-a="profileShop">Shop ${coins(wallet().balance)}</button><h2>Collection</h2>${rewards()
    .map(
      ([id, name, task, earned]) =>
-       `<button class="btn wide reward" data-a="equip" data-key="${id}" ${earned ? '' : 'disabled'}>${name}<small>${earned ? (S.pieces === id ? 'Equipped' : 'Equip') : task}</small></button>`,
+       `<button class="btn wide reward" data-a="equip" data-key="${id}" ${earned ? '' : 'disabled'}><canvas data-sample="${id}" aria-hidden="true"></canvas>${name}<small>${earned ? (S.pieces === id ? 'Equipped' : 'Equip') : task}</small></button>`,
    )
    .join('')}
  <h2>Achievements</h2><button class="txt" data-a="profileAwards">See coin rewards</button><div class="miles">${a.map(([label, ok]) => `<span class="${ok ? 'd' : ''}">${ok ? '✓ ' : ''}${esc(label)}</span>`).join('')}</div>
@@ -74,6 +72,8 @@ function profile() {
     home,
     profile,
   );
+  drawSamples();
+  onlineClub?.updateFriends();
 }
 function addPlayer() {
   sheet(

@@ -57,7 +57,7 @@ const emptyLocker = () => ({
   awards: [],
   frame: null,
   photo: null,
-  mode: 'crest',
+  mode: 'face',
   face: { ...faceDefault },
 });
 let locker = store.get('locker', emptyLocker());
@@ -77,10 +77,13 @@ function validLocker(v) {
       (typeof v.photo === 'string' &&
         v.photo.length < 150000 &&
         /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(v.photo))) &&
+    (v.sharePhoto == null || typeof v.sharePhoto === 'boolean') &&
     v.face &&
     typeof v.face.glasses === 'boolean' &&
-    Object.entries({ ...colors, cut: haircuts }).every(
-      ([k, choices]) => Number.isInteger(v.face[k]) && v.face[k] >= 0 && v.face[k] < choices.length,
+    Object.entries({ ...colors, ...features, cut: haircuts }).every(
+      ([k, choices]) =>
+        (v.face[k] == null && (k === 'eyes' || Object.hasOwn(features, k))) ||
+        (Number.isInteger(v.face[k]) && v.face[k] >= 0 && v.face[k] < choices.length),
     )
   );
 }

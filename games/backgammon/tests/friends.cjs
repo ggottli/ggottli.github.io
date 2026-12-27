@@ -11,10 +11,12 @@ const { chromium } = require('playwright-core'),
       p.on('websocket', (ws) => ws.on('socketerror', (e) => console.log('Websocket failed', e)));
     }
     await a.goto(process.env.GAME_URL);
+    await a.click('[data-a=profile]');
     await a.click('[data-net=account]');
     await a.waitForTimeout(360);
     await a.screenshot({ path: '/tmp/bga.png' });
     await a.click('.netClose');
+    await a.click('[data-a=pback]');
     await a.click('[data-a=online]');
     await a.screenshot({ path: '/tmp/bgc.png' });
     await a.click('[data-net=friendly]');

@@ -530,7 +530,7 @@ function home() {
   const due = DB.deck.filter((d) => d.due <= Date.now()).length;
   show('home');
   $('#home').innerHTML =
-    `<div class="hero"><canvas id="hc"></canvas></div><div class="homein"><div class="brand"><h1>Backgammon</h1><button class="profilebtn" data-a="profile" aria-label="Player profile">${playerPicture()}<span>${esc(S.names[0])}</span></button></div>${onlineClub?.badge() || ''}<div class="menu">${s ? `<button class="btn pri wide" data-a="resume">Continue<small>${esc(s.M.names[1])}, ${s.M.score[0]} to ${s.M.score[1]}</small></button>` : ''}<button class="btn ${s ? '' : 'pri'} wide" data-a="cpu">Play the computer<small>${esc(OPP[S.lastOpp].name)}, ${OPP[S.lastOpp].rank.toLowerCase()}</small></button>${daily().last === dayKey() ? '' : `<button class="btn wide" data-a="dr" data-k="daily">Position of the day<small>${daily().run ? daily().run + ' day streak' : 'New today'}</small></button>`}<button class="btn" data-a="local">Two players</button><button class="btn" data-a="practice">Practice${due ? ` (${due})` : ''}</button><button class="btn" data-a="career">Career</button><button class="btn" data-a="postal">Play by link</button>${onlineClub ? '<button class="btn wide" data-a="online">Online club<small>Play friends or find a ranked game</small></button>' : ''}<button class="btn wide boutique" data-a="shop"><span>Shop</span>${coins(wallet().balance)}</button></div><div class="links"><button data-a="learn">Learn</button><button data-a="stats">Statistics</button><button data-a="settings">Settings</button></div></div>`;
+    `<div class="hero"><canvas id="hc"></canvas></div><div class="homein"><div class="brand"><h1>Backgammon</h1><button class="profilebtn" data-a="profile" aria-label="Player profile">${playerPicture()}<span>${esc(S.names[0])}<small>${accountID ? 'Profile' : 'Sign in'}</small></span></button></div><div class="menu">${s ? `<button class="btn pri wide" data-a="resume">Continue<small>${esc(s.M.names[1])}, ${s.M.score[0]} to ${s.M.score[1]}</small></button>` : ''}<button class="btn ${s ? '' : 'pri'} wide" data-a="cpu">Play the computer<small>${esc(OPP[S.lastOpp].name)}, ${OPP[S.lastOpp].rank.toLowerCase()}</small></button>${daily().last === dayKey() ? '' : `<button class="btn wide" data-a="dr" data-k="daily">Position of the day<small>${daily().run ? daily().run + ' day streak' : 'New today'}</small></button>`}<button class="btn" data-a="local">Two players</button><button class="btn" data-a="practice">Practice${due ? ` (${due})` : ''}</button><button class="btn" data-a="career">Career</button><button class="btn" data-a="postal">Play by link</button>${onlineClub ? '<button class="btn wide" data-a="online">Online club<small>Play friends or find a ranked game</small></button>' : ''}<button class="btn wide boutique" data-a="shop"><span>Shop</span>${coins(wallet().balance)}</button></div><div class="links"><button data-a="learn">Learn</button><button data-a="stats">Statistics</button><button data-a="settings">Settings</button></div></div>`;
   onlineClub?.onHome();
   const hr = $('.hero').getBoundingClientRect(),
     z = Math.max(hr.width * (wide() ? 1.02 : 1.35), hr.height * 1.25);
@@ -585,6 +585,22 @@ function setup(kind) {
     )}<div style="height:8px"></div>${tg('cubeOn', 'Doubling cube', pick.len === 1 ? 'Not used in a single game' : 'With the Crawford rule')}${tg('tutor', 'Live tutor', 'Points out mistakes as you make them')}<button class="btn pri" style="width:100%;margin-top:20px;min-height:58px;font-size:18px" data-a="start">Start</button>`,
   );
 }
+function setPicker(key, group) {
+  return `<div class="setPicker" role="group" aria-label="${group}">${availableSets(group)
+    .map(
+      ([id, label]) =>
+        `<button data-seg="${key}" data-v='${JSON.stringify(id)}' class="${S[key] === id ? 'on' : ''}" aria-pressed="${S[key] === id}"><canvas data-sample="${id}" aria-hidden="true"></canvas>${label}</button>`,
+    )
+    .join('')}</div>`;
+}
+function drawSamples() {
+  const t = styledTheme();
+  for (const canvas of $$('#pin canvas[data-sample]')) {
+    const dice = canvas.closest('[data-seg="dieStyle"]') !== null;
+    const set = palettes[canvas.dataset.sample] || (dice ? t.c : THEMES[S.theme].c);
+    createBoard(canvas).samplePair({ ...t, [dice ? 'dice' : 'c']: set }, dice);
+  }
+}
 function settings(from) {
   const back =
     from === 'game'
@@ -598,14 +614,11 @@ function settings(from) {
         }
       : home;
   page(
-    `<h1>Settings</h1>${!from ? onlineClub?.badge() || '' : ''}<div class="set col">Appearance${seg(
-      'appearance',
-      [
-        ['system', 'System'],
-        ['light', 'Light'],
-        ['dark', 'Dark'],
-      ],
-    )}</div>${tg('haptic', 'Haptic feedback', 'On supported devices')}<div class="set col">Effects volume${seg(
+    `<h1>Settings</h1><div class="set col">Appearance${seg('appearance', [
+      ['system', 'System'],
+      ['light', 'Light'],
+      ['dark', 'Dark'],
+    ])}</div>${tg('haptic', 'Haptic feedback', 'On supported devices')}<div class="set col">Effects volume${seg(
       'volume',
       [
         [0.35, 'Quiet'],
@@ -619,7 +632,7 @@ function settings(from) {
           `<button class="th ${S.theme === k ? 'on' : ''}" data-seg="theme" data-v='"${k}"'><canvas id="t_${k}"></canvas><span><b>${t.name}</b><small>${t.note}</small></span></button>`,
       )
       .join('')}</div>
-  <div class="set col">Checkers${seg('pieces', availableSets('Checkers'))}</div><div class="set col">Dice${seg('dieStyle', availableSets('Dice'))}</div><div class="set col">Your pieces${seg(
+  <div class="set col">Checkers${setPicker('pieces', 'Checkers')}</div><div class="set col">Dice${setPicker('dieStyle', 'Dice')}</div><div class="set col">Your pieces${seg(
     'swap',
     [
       [false, styledTheme().c[0].name],
@@ -677,6 +690,7 @@ function settings(from) {
     back,
     () => repage(() => settings(from)),
   );
+  drawSamples();
   for (const k in THEMES)
     if (owned(k)) miniBoard('#t_' + k, HEROPOS, 230, 178, { theme: k, dice: [3, 1], nonum: 1 });
 }
