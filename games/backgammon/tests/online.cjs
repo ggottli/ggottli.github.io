@@ -171,12 +171,10 @@ const assert = require('node:assert/strict');
     await a.net('load');
     await a.waitForFunction(() => typeof S !== 'undefined' && S.names[0] === 'Cloud Player');
     await a.waitForFunction(() => typeof accountID !== 'undefined' && accountID && store.get('elo'));
-    await a.evaluate(() => {
-      S.names[0] = 'Account player';
-      S.haptic = !S.haptic;
-      saveS();
-    });
     await a.click('[data-a=profile]');
+    await a.fill('#nickname', 'Account player');
+    await a.click('[data-a=saveProfile]');
+    assert.equal(await a.evaluate(() => S.names[0]), 'Account player');
     await a.net('account');
     await a.net('logout');
     await a.waitForFunction(() => typeof S !== 'undefined' && !accountID && S.names[0] === 'Local player');
